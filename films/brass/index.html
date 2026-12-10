@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>One Tube, Every Note</title>
+<style>
+  @font-face{font-family:"Inter";src:url(fonts/Inter-VF.ttf) format("truetype");font-weight:100 900;font-display:block}
+  @font-face{font-family:"Plex Mono";src:url(fonts/IBMPlexMono-Medium.ttf) format("truetype");font-weight:500;font-display:block}
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#F3F0EA}
+  #stage,#ov{position:absolute;left:0;top:0;width:1920px;height:1080px}
+  #stage canvas{display:block;width:1920px!important;height:1080px!important}
+  #ov{pointer-events:none;font-family:"Inter",sans-serif;color:#25282D;-webkit-font-smoothing:antialiased}
+</style>
+<link rel="stylesheet" href="src/film.css">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body><div id="stage"></div><div id="ov"><svg id="lines" width="1920" height="1080" style="position:absolute;left:0;top:0;overflow:visible"></svg></div>
+<!-- ?v=<instrument>: the model viewer (src/viewer.js) · otherwise the film (src/film.js, window.render(t) on the 180 s timeline) -->
+<script type="module">
+  const v = new URLSearchParams(location.search).get('v');
+  await import(v ? './src/viewer.js' : './src/film.js');
+</script></body></html>
