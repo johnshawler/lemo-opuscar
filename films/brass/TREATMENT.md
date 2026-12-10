@@ -23,7 +23,7 @@ A 3:00 explainer of the brass family and its history, in the Color-Coded Mechani
 **Why B.** It gives the history a reason to be in the film: every old instrument is evidence in one investigation, so nine instruments read as one story and not nine. It matches the style's own "fault hunt" structure and lets colour do the argument (the control system, in violet, is the thing that keeps changing). C's sweep survives as the final movement.
 
 - **Opening image**: not an instrument at all, but a straight tube, two metres long, lying across the frame. It folds itself into a trumpet.
-- **Ending**: the four modern instruments unrolled into four straight tubes side by side, then rolled back up as a section with their ancestors behind them. The straight tube of the first shot returns as the answer.
+- **Ending**: the four modern instruments unrolled into four straight tubes one above the other, then rolled back up as a section, each ancestor behind its descendant. The straight tube of the first shot returns as the answer.
 - **Shape of the score**: a tune that needs every step of the scale. The natural trumpet tries it at the start and can only sound three of its five notes; the holes in the tune are the fault you later see on the ladder. After the valve the trumpet plays it whole; at the end the four instruments play it in harmony.
 
 ## 2. Logline and arc
@@ -66,32 +66,32 @@ Bar = 2.5 s (96 bpm, 4/4). 72 bars = 180 s. Times are bar starts.
 
 | # | Bars | Time | Framing, angle, move | What happens | Why shot this way |
 |---|---|---|---|---|---|
-| 1 | 1–3 | 0:00 | Wide profile, locked, then a slow push as it folds | A straight neutral tube, 2.2 m, a scale bar under it. It sounds a broken tune, then folds twice into a natural trumpet | The hook is the claim itself: a trumpet is a length. Locked so the only motion is the tube |
+| 1 | 1–3 | 0:00 | Wide profile, locked, then a slow push as it folds | A straight neutral tube, 2.1 m, a scale bar under it. It sounds a broken tune, then folds twice into a natural trumpet | The hook is the claim itself: a trumpet is a length. Locked so the only motion is the tube |
 | 2 | 4–5 | 0:07.5 | Full, three-quarter, slow orbit | Title on the folded trumpet: **One Tube, Every Note** | Orbit says it is a real solid; title held 5 s |
 | 3 | 6–7 | 0:12.5 | Push-in to an insert of the mouthpiece; wedge cut | Cup cut open and hatched. Lips buzz, slowed and stated. Yellow dye fills lips and mouthpiece | The one contact where energy enters |
 | 4 | 8–10 | 0:17.5 | Low tracking shot along the tube to the bell | Green dye runs the tube ahead of the camera; pulses follow; the bell fills the frame | Follow the force: source to sink |
-| 5 | 11–15 | 0:25 | Locked overhead | The tube unrolled and cut open lengthwise. Harmonics 2 to 6, one a bar: loops in the bore, the note sounds, a rung lights on the note ladder | Overhead for reading and comparing; one thing changes per bar |
+| 5 | 11–15 | 0:25 | Locked elevation, square on | The tube unrolled and cut open lengthwise. Harmonics 2 to 6, one a bar: loops in the bore, the note sounds, a rung lights on the note ladder | Square on for reading and comparing; one thing changes per bar |
 | 6 | 16–17 | 0:37.5 | Same frame, ladder becomes the primary | Empty rungs counted: most notes missing. Near-silence | The fault, held |
 | 7 | 18–23 | 0:42.5 | Full side view; slow lateral track with the slide | The tube re-bends into a sackbut. The slide, in the accent, is dragged through seven positions; length and pitch read out; the rungs below a harmonic fill one by one | Parameter drag: the control changes one input and the model answers |
-| 8 | 24–28 | 0:57.5 | Three-quarter, slow orbit | Re-bend into a hoop horn. A crook lifts out, a longer one lands; the whole ladder slides down, gaps intact | Lift and land is how the part really comes off |
+| 8 | 24–28 | 0:57.5 | Three-quarter, slow orbit | Re-bend into a hoop horn. A crook lifts out and is put down in grey at the top of the frame, a longer one lands; the whole ladder slides down, gaps intact | Lift and land is how the part really comes off |
 | 9 | 29–32 | 1:10 | High three-quarter, slow crane down | Re-bend into the serpent. Six holes open one by one; the green dye retreats to the first open hole; rungs fill, hollow | The dye retreating shows the tube ending early |
 | 10 | 33–37 | 1:20 | Two-shot, locked | The ophicleide rises beside it, keys in violet. Then both fall to neutral. Silence | Focus mode as a verdict: explained, and set aside |
 | 11 | 38–39 | 1:32.5 | Full, three-quarter | The first sound after the silence is a valve. The tube re-bends into a modern trumpet; the valve block lands | The turn |
 | 12 | 40–44 | 1:37.5 | Crane down through a wedge cut into the second valve, then push-in at slow speed | Casing hatched, piston in the accent. It drops; ports meet the loop; the pulses detour. Readout: +5.9 % tube, −1 half step | The peak; the only shot in deep slow motion, stated on screen |
 | 13 | 45–48 | 1:50 | Medium, three-quarter, locked | Three valves, seven combinations on the beat; the ladder fills solid; the trumpet plays the tune whole | The payoff of the ladder |
-| 14 | 49–52 | 2:00 | Match cut on the valve port to an overhead insert of a rotary valve, lid lifting | The horn's rotor, in the accent, makes a quarter turn; same detour | A second mechanism, same colour roles |
-| 15 | 53–57 | 2:10 | Wide, slow lateral track | Trumpet, trombone, horn, tuba, one a bar, each sounding its own B♭ or F | The family as a line of one idea |
-| 16 | 58–65 | 2:22.5 | Rising to a locked overhead | Control layers lift off; the four tubes unroll side by side to true length. Lengths count up. ×2 between trombone and tuba: one octave | Signature shot; the object is the chart |
-| 17 | 66–72 | 2:42.5 | Big pull-out, camera rising | Tubes roll back up; the section stands with its ancestors in neutral behind. Final chord. Verdict, then the title block | Rising to the whole system the machine is part of |
+| 14 | 49–52 | 2:00 | The trumpet re-bends into the horn; push-in to its second valve; the lid lifts off | The horn's rotor, in the accent, makes a quarter turn; same detour. The horn then re-bends into the trumpet that opens the line-up | A second mechanism, same colour roles; no cut on either side |
+| 15 | 53–57 | 2:10 | Slow pull-out and lateral track from the trumpet to all four | Trumpet, trombone, horn, tuba, one a bar, each sounding its own B♭ or F | The family as a line of one idea |
+| 16 | 58–65 | 2:22.5 | Pull back to a locked elevation | Control layers lift off; the four tubes unroll one above the other to true length over a ruler. Each length appears as its tube comes straight. ×2 between trombone and tuba: one octave | Signature shot; the object is the chart |
+| 17 | 66–72 | 2:42.5 | Big pull-out, camera rising | Tubes roll back up, the largest first; each ancestor slides in behind its descendant, in neutral. The colour legend (a buzz, a tube, a way to change its length), final chord, then the title block | Rising to the whole system the machine is part of |
 
-Camera moves used: locked profile, slow orbit, push-in, low tracking, locked overhead, lateral track, crane down through a cut, rising pull-out. Transitions are the tube re-bending, a wedge opening, a lid lifting, a block landing, and one match cut on a port.
+Camera moves used: locked profile, slow orbit, push-in, low tracking, locked elevation, lateral track, crane down through a cut, rising pull-out. Every change of instrument is the tube re-bending; inside a scene the transitions are a wedge opening, a lid lifting and a block landing. There is no hard cut in the film.
 
 ## 6. Beat sheet
 
 | Time | Picture | Narration |
 |---|---|---|
 | 0:00 | Straight tube. The broken tune: three notes and two holes | |
-| 0:01 | Scale bar draws: 2.2 m | "This is a trumpet from the year seventeen hundred." |
+| 0:01 | Scale bar draws: 2.1 m | "This is a trumpet from the year seventeen hundred." |
 | 0:04 | It folds | "No valves. No holes. Just two meters of folded brass tube." |
 | 0:07.5 | Title | |
 | 0:12.5 | Mouthpiece cut open; lips buzz, slowed | "The sound starts at the lips. They buzz in the mouthpiece, hundreds of times a second." |
@@ -102,7 +102,7 @@ Camera moves used: locked profile, slow orbit, push-in, low tracking, locked ove
 | 0:51 | Seven positions | "Trombones have worked this way since the fourteen hundreds." |
 | 0:57.5 | Hoop horn; crook swapped | "Horn players carried spare coils called crooks, and swapped one in for each new key. Never in the middle of a tune." |
 | 1:10 | Serpent; holes open | "Others drilled holes, as on a flute. The serpent, and later the keyed ophicleide, could reach every note." |
-| 1:22 | Hollow rungs; both fall grey | "But an open hole cuts the tube short of its bell, and the tone turns uneven." |
+| 1:22 | Hollow rungs; both fall grey | "But a note that leaves through a hole never reaches the bell, and the tone turns uneven from note to note." |
 | 1:30 | Silence | |
 | 1:32.5 | Valve clack; trumpet forms | "Then, in eighteen eighteen, two musicians in Prussia patented the valve." |
 | 1:38 | Into the casing; piston drops, slowed | "Press it, and the air takes a detour through an extra loop." |
@@ -125,7 +125,7 @@ About 290 words; speech fills a little over half the film.
 | Section | Bars | Key | Instruments | Lands on the beat |
 |---|---|---|---|---|
 | A Hook | 1–5 | D | natural trumpet alone (the broken tune), then marimba ostinato, cello pizzicato | folds on 2.1 and 3.1; title on 4.1 |
-| B Buzz | 6–10 | D | marimba, vibraphone, harp; a harp note for each dye | lips one cycle per beat (233 Hz shown at 1.6 Hz); dye reaches the bell on 10.1 |
+| B Buzz | 6–10 | D | marimba, vibraphone, harp; a harp note for each dye | lips one cycle per beat (220 Hz shown at 1.6 Hz, stated as SLOWED ×138); dye reaches the bell on 10.1 |
 | C Ladder | 11–17 | D | trumpet harmonics over a thinning marimba; glockenspiel on each rung | one harmonic on each of 11.1–15.1; music drops out by 17.3 |
 | D1 Slide | 18–23 | B♭ | trombone glissando and stops; marimba, pizzicato bass | re-bend 18.1; positions 2–7 on beats of bars 20–22 |
 | D2 Crooks | 24–28 | F | horn; harp, vibraphone | crook out 25.1, in 26.3; ladder shift 27.1 |
@@ -156,9 +156,18 @@ Sound as transition: the valve clack arrives over the grey frame before the trum
 - Labels and titles: Inter 600–650. Figure lines, readings, units: IBM Plex Mono caps, wide tracking. Both OFL, self-hosted.
 - Primary: the label of the part in question (name 30 px ink, one 18 px line), or a headline at 62 px. Secondary: what was explained, 22 px mid grey. Tertiary: `FIG. n · …` 13 px mono; the note ladder's pitch names.
 - Labels grow from the part: leader, colour dot, text; re-projected every frame; pinned to clear space.
-- Comparison frames: **+5.9 %** (valve loop against main tube) and **×2** (trombone against tuba) at 128 px, both ends on leaders, held 2.5 s or more.
+- Comparison frames: **+5.9 %** (valve loop against main tube) and **×2** (trombone against tuba) at 132 px, both ends on leaders, held 2.5 s or more.
 - Dates sit in the figure line and the label's small line (`SLIDE · c. 1450`), never as decoration.
 - The note ladder: a column of rungs, one per half step, at the right edge. Lit = the tube can sound it; hollow = it sounds, weakly; empty = missing. It is the film's one recurring chart.
 - Subtitles: one English line, 34 px, bottom left, no plate; the subject is composed away from that corner. Each held at least speech + 0.6 s and 1.8 s.
-- Slow motion, simplified physics and exaggeration are stated in the figure line (`SLOWED ×146`, `LENGTHS TO SCALE · TUBES DRAWN THICKER`).
+- Slow motion, simplified physics and exaggeration are stated in the figure line (`SLOWED ×138`, `LENGTHS TO SCALE · TUBES DRAWN THICKER`).
 - End: a drawing's title block with the film's title, scale and the four lengths. No studio credit.
+
+## 10. Changes made while building
+
+- **Facts** (see `FACTS.md`): the D trumpet is 2.1 m (7 ft), not 2.2 m; the serpent's date is given as *c.* 1590 (the 1590 story is traditional); the rotary valve is Riedl, Vienna, 1835; the line about holes now claims only what the sources support (the tone turns uneven), and matches the tag on screen.
+- **No hard cuts.** The two cuts either side of the rotary valve became re-bends, so every change of instrument is the same move.
+- **The serpent** was rebuilt as six runs side by side (about 0.9 m tall); the first model was twice the height of a real one.
+- **The chart** is a front elevation, not an overhead view: the tubes lie one above the other over a ruler, so lengths read left to right.
+- **The last picture** puts each ancestor behind its descendant (natural trumpet behind trumpet, sackbut behind trombone, natural horn behind horn, serpent and ophicleide either side of the tuba). The verdict is the colour legend itself.
+- **Note names** use `#` and `b` (F#4, Bb3): the two typefaces have no ♯ or ♭.

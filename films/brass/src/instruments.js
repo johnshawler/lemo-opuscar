@@ -58,18 +58,19 @@ const stay = (I, a, b, r = .3) => I.part(rod(a, b, r), N0);
 
 // ── 1. natural trumpet, c. 1700: two yards, two bows, a bell with its ball. No valves, no holes ──────────────────────
 export function naturalTrumpet(eng, o = {}) {
-  const I = new Inst(eng, 'natural', o), r = .58, tt = new Turtle();
-  mp(tt, 1); tt.set({ sys: G, r });
+  const I = new Inst(eng, 'natural', o), r = .58, tm = new Turtle();
+  mp(tm, 1); I.mp = I.tube(tm, { cut: o.cutMp, M: 48 });
+  const tt = new Turtle({ p: tm.p, t: tm.t, u: tm.u }); tt.set({ sys: G, r });
   tt.fwd(2.6, { r: .74 }).fwd(60).turn(180, 3.6, [0, -1, 0])
     .fwd(1.4, { r: .7 }).fwd(55.2).fwd(1.4, { r: .7 })
     .turn(180, 3.83, [0, 7.2, 2.6]);                                      // back bow, tilted so the bell lies beside the first yard
-  const fl = 34, ball = 3.4, rest = LEN.natural - tt.L - fl - ball - 9 - 1.2;
+  const fl = 34, ball = 3.4, rest = LEN.natural - tm.L - tt.L - fl - ball - 9 - 1.2;
   tt.fwd(rest, { r: [r, .68] })
     .fwd(ball, { r: u => .68 + 1.15 * Math.pow(Math.sin(Math.PI * u), .7), step: .2 }).mark('ball')
     .fwd(9, { r: [.68, .8] })
     .fwd(fl, { r: flare(.8, 5.6, .62), step: .5 })
     .fwd(1.2, { r: 5.75, ri: 5.5 });                                       // garland
-  I.main = I.tube(tt, { cut: o.cut }); I.L = LEN.natural;
+  I.main = I.tube(tt, { cut: o.cut, sOff: tm.L }); I.L = LEN.natural; I.path = [I.mp, I.main];
   return I;
 }
 
@@ -117,7 +118,7 @@ export function naturalHorn(eng, o = {}) {
   };
   I.crookF = crook(LEN.hornF - LEN.hornBody); I.crookD = crook(LEN.hornD - LEN.hornBody);
   I.body = I.tube(tb, { sOff: LEN.hornF - LEN.hornBody }); I.main = I.body; I.L = LEN.hornF;
-  I.crookD.mesh.visible = false;
+  I.crookD.mesh.visible = false; I.path = [I.crookF, I.body];
   return I;
 }
 
@@ -133,7 +134,8 @@ export function serpent(eng, o = {}) {
   const I = new Inst(eng, 'serpent', o), tt = new Turtle({ t: [Math.cos(-75 * RAD), Math.sin(-75 * RAD), 0], u: [0, 0, 1] });
   mp(tt, 1.05, { shank: 4.8 }); tt.set({ sys: G });
   tt.fwd(5, { r: [.5, .6] }).yaw(75, 11, { r: [.6, .72] }).fwd(7, { r: [.72, .82] }).mark('body');
-  const s0 = tt.L, ops = [['f', 5.5], ['y', -170, 12], ['f', 5.5], ['y', 170, 13.5], ['f', 5.5], ['y', -170, 15.5], ['f', 5.5], ['y', 110, 18]];
+  // six runs side by side, joined by bends of a little more than a half turn: 2.4 m of tube in an instrument under a metre tall
+  const s0 = tt.L, ops = [['f', 5], ['y', -188, 5.2], ['f', 15], ['y', 196, 5.6], ['f', 16], ['y', -196, 6.2], ['f', 16], ['y', 196, 7.2], ['f', 15], ['y', -196, 8.4], ['f', 12], ['y', 60, 12]];
   const used = ops.reduce((a, q) => a + (q[0] === 'f' ? q[1] : Math.abs(q[1]) * RAD * q[2]), 0);
   ops.push(['f', LEN.serpent - s0 - used]);
   tt.fwd(.01, { r: 1.25 }); taper(tt, ops, 1.15, 4.7, { wall: .42 });
@@ -173,8 +175,9 @@ export function ophicleide(eng, o = {}) {
 // Main bore along x at height 0. The loop's two legs leave the casing on the +z side at heights 0 and 2.4. The piston is
 // an open cage carrying three passages: one straight (in use when up), two elbows (in use when down, 1.2 lower):
 // in → upper leg, lower leg → out. Air flows toward −x.
-function pistonValve(I, c, k, cut) {
-  const g = new THREE.Group(); g.position.copy(c); I.group.add(g);
+function pistonValve(I, c, k, cut, back) {
+  const g = new THREE.Group(); g.position.copy(c); if (back) g.rotation.y = Math.PI; I.group.add(g);   // back: the loop leaves on the −z side
+  const sz = back ? -1 : 1;
   const pr = .86 * k, lr = .5 * k, li = .4 * k, STROKE = 1.2 * k;
   const casing = I.part(merge([
     lathe([[.92 * k, -2.5 * k], [1.06 * k, -2.5 * k], [1.06 * k, 5.2 * k], [.92 * k, 5.2 * k]], 72),
@@ -195,7 +198,7 @@ function pistonValve(I, c, k, cut) {
     P(sweepPoly(bezier(V(pr, 1.2 * k, 0), V(.1 * k, 1.2 * k, 0), V(0, 3.6 * k, .1 * k), V(0, 3.6 * k, pr), 22), lr, li)),      // in → upper leg
     P(sweepPoly(bezier(V(0, 1.2 * k, pr), V(0, 1.2 * k, .25 * k), V(-.25 * k, 1.2 * k, 0), V(-pr, 1.2 * k, 0), 18), lr, li)),  // lower leg → out
   ];
-  return { g, casing, pg, parts, STROKE, set(d) { pg.position.y = -STROKE * d; }, legUp: c.clone().add(V(0, 2.4 * k, 1.06 * k)), legLo: c.clone().add(V(0, 0, 1.06 * k)) };
+  return { g, casing, pg, parts, STROKE, set(d) { pg.position.y = -STROKE * d; }, legUp: c.clone().add(V(0, 2.4 * k, sz * 1.06 * k)), legLo: c.clone().add(V(0, 0, sz * 1.06 * k)) };
 }
 
 // ── 6. trumpet in B♭: three piston valves ───────────────────────────────────────────────────────────────────────────
@@ -211,12 +214,13 @@ export function trumpet(eng, o = {}) {
   I.valves = []; I.loops = [];
   const add = [0, SEMI * SEMI - 1, SEMI - 1, Math.pow(SEMI, 3) - 1];           // valve 1: a whole step, 2: a half step, 3: a step and a half
   for (const n of [1, 2, 3]) {
-    const c = V((2 - n) * VS, 0, 0), v = pistonValve(I, c, 1, n === 2 ? o.cutValve : null), dL = I.L * add[n];
-    const tl = new Turtle({ p: v.legUp, t: [0, 0, 1], u: [0, 1, 0] }); tl.set({ sys: C, r: .5 });
-    if (n === 2) { const a = (dL - Math.PI * 1.2) / 2; tl.fwd(a).turn(180, 1.2, [0, -1, 0]).fwd(a); }
+    // valve 2's loop lies in front, where the section is cut; the loops of 1 and 3 run behind, toward the bell and the mouthpiece
+    const back = n !== 2, c = V((2 - n) * VS, 0, 0), v = pistonValve(I, c, 1, n === 2 ? o.cutValve : null, back), dL = I.L * add[n];
+    const tl = new Turtle({ p: v.legUp, t: [0, 0, back ? -1 : 1], u: [0, 1, 0] }); tl.set({ sys: C, r: .5 });
+    if (n === 2) { const a = (dL - 1.2 - Math.PI * 1.0 - Math.PI * 1.2) / 2; tl.fwd(.6).turn(90, 1.0, [-1, 0, 0]).fwd(a).turn(180, 1.2, [0, -1, 0]).fwd(a).turn(90, 1.0, [0, 0, -1]).fwd(.6); }
     else {
-      const dir = n === 1 ? -1 : 1, b = (dL - 1.6 - Math.PI * 1.3 - Math.PI * 1.2) / 2;
-      tl.fwd(.8).turn(90, 1.3, [dir, 0, 0]).fwd(b).turn(180, 1.2, [0, -1, 0]).fwd(b).turn(90, 1.3, [0, 0, -1]).fwd(.8);
+      const dir = n === 1 ? 1 : -1, b = (dL - 1.6 - Math.PI * 1.3 - Math.PI * 1.2) / 2;
+      tl.fwd(.8).turn(90, 1.3, [dir, 0, 0]).fwd(b).turn(180, 1.2, [0, -1, 0]).fwd(b).turn(90, 1.3, [0, 0, 1]).fwd(.8);
     }
     const loop = I.tube(tl, { sOff: tt.marks['v' + n].s + CR }); loop.dL = dL; I.loops[n] = loop; I.valves[n] = v; v.sIn = tt.marks['v' + n].s;
   }

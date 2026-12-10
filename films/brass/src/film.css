@@ -1,0 +1,30 @@
+/* Text layer. Three levels only: primary (headline, or the label of the part in question), secondary (already explained,
+   mid grey), tertiary (figure line and data tags, mono caps). */
+#ov *{box-sizing:border-box}
+.fig{position:absolute;left:112px;top:92px;font:500 13px "Plex Mono",monospace;letter-spacing:.17em;text-transform:uppercase;color:#6F6A62;white-space:nowrap}
+.head{position:absolute;font-weight:650;font-size:62px;line-height:1.1;letter-spacing:-.024em;white-space:pre;color:#25282D}
+.head2{position:absolute;font:500 15px "Plex Mono",monospace;letter-spacing:.17em;text-transform:uppercase;color:#6F6A62;white-space:nowrap}
+.lab{position:absolute;white-space:nowrap}
+.lab .n{font-weight:640;font-size:30px;line-height:1.1;letter-spacing:-.014em;color:#25282D}
+.lab .l{font-weight:520;font-size:18px;line-height:1.25;letter-spacing:0;color:#4A4A4A;margin-top:5px}
+.lab.sec .n{font-size:22px;color:#6F6A62;font-weight:600}
+.lab.sec .l{font-size:15px;color:#8B867D}
+.lab.r{text-align:right}
+.tag{position:absolute;font:500 13px "Plex Mono",monospace;letter-spacing:.15em;text-transform:uppercase;color:#6F6A62;white-space:nowrap}
+.tag.ink{color:#25282D}
+.tag.nt{text-transform:none;letter-spacing:.08em}
+.tag.big{font-size:17px;letter-spacing:.13em;color:#25282D}
+.num{position:absolute;font-weight:650;font-size:132px;line-height:1;letter-spacing:-.04em;color:#25282D;white-space:nowrap}
+.numc{position:absolute;font:500 15px "Plex Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:#6F6A62;white-space:nowrap}
+.subs{position:absolute;left:112px;bottom:62px;font-weight:560;font-size:34px;line-height:1.2;letter-spacing:-.008em;color:#25282D;white-space:nowrap}
+.rn{position:absolute;font:500 13px "Plex Mono",monospace;letter-spacing:.08em;color:#6F6A62;white-space:nowrap;text-align:right;width:44px}
+.rn.hot{color:#25282D}
+/* the title block of a drawing */
+.tb{position:absolute;right:112px;bottom:92px;width:700px;border:1.5px solid #25282D;background:#F3F0EA}
+.tb .row{display:flex;border-top:1.5px solid #25282D}
+.tb .row:first-child{border-top:0}
+.tb .c{flex:1;padding:12px 16px 13px;border-left:1.5px solid #25282D;min-width:0}
+.tb .c:first-child{border-left:0}
+.tb .k{font:500 11px "Plex Mono",monospace;letter-spacing:.17em;text-transform:uppercase;color:#6F6A62}
+.tb .v{font-weight:620;font-size:20px;letter-spacing:-.008em;margin-top:5px;white-space:nowrap}
+.tb .v.t{font-size:38px;font-weight:650;letter-spacing:-.022em;margin-top:6px}

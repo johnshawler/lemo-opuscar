@@ -141,11 +141,14 @@ const FS_OUT = `
   }`;
 
 export function makeEngine(W, H, PR = 2) {
-  const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(PR); renderer.setSize(W, H);
-  renderer.setClearColor(new THREE.Color(PAL.paper), 1);
-  renderer.localClippingEnabled = true;
-  document.getElementById('stage').appendChild(renderer.domElement);
+  let renderer = null;                                     // without WebGL (the reading-time check) only the text layer runs
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(PR); renderer.setSize(W, H);
+    renderer.setClearColor(new THREE.Color(PAL.paper), 1);
+    renderer.localClippingEnabled = true;
+    document.getElementById('stage').appendChild(renderer.domElement);
+  } catch (e) { renderer = null; console.warn('no WebGL: text layer only'); }
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(20, W / H, 1, 4000);
   const LIGHT = new THREE.Vector3(-0.55, 1.0, 0.45).normalize();
@@ -221,6 +224,7 @@ export function makeEngine(W, H, PR = 2) {
     fragmentShader: FS_OUT, depthTest: false, depthWrite: false,
   }));
   function render() {
+    if (!renderer) return;
     quad.material.uniforms.near.value = camera.near; quad.material.uniforms.far.value = camera.far;
     camera.layers.enableAll();
     renderer.setRenderTarget(rtC); renderer.clear(); renderer.render(scene, camera);
