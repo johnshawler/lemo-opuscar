@@ -626,9 +626,17 @@ function renderAt(t) {
 
 const durs = await fetch('voice/dur.json').then(r => r.json());
 const lines = await fetch('voice/lines.json').then(r => r.json());
-SUBS = VO.map((v, i) => {
+SUBS = VO.flatMap((v, i) => {
   const L = lines.find(l => l.id === v.id), end = v.t + durs[v.id], nxt = VO[i + 1] ? VO[i + 1].t - .15 : FULL;
-  return { id: v.id, t0: v.t, t1: Math.min(nxt, Math.max(v.t + 1.8, end + .6, v.t + L.sub.replace(/\s/g, '').length / 15 + 1.5)), text: L.sub, vEnd: end };
+  const t1 = Math.min(nxt, Math.max(v.t + 1.8, end + .6, v.t + L.sub.replace(/\s|\//g, '').length / 15 + 1.5));
+  // a line too long for one row beside the keyboard is written "first part / second part": each part shows from where the voice reaches it
+  const parts = L.sub.split(' / '), n = parts.map(p => p.replace(/\s/g, '').length), tot = n.reduce((a, b) => a + b, 0);
+  let acc = 0;
+  return parts.map((p, k) => {
+    const s0 = v.t + (end - v.t) * acc / tot; acc += n[k];
+    const s1 = k < parts.length - 1 ? v.t + (end - v.t) * acc / tot : t1;
+    return { id: v.id + (k ? String.fromCharCode(97 + k) : ''), t0: s0, t1: s1, text: p, vEnd: Math.min(end, s1) };
+  });
 });
 
 window.DUR = FULL;

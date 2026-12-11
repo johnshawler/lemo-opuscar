@@ -164,7 +164,7 @@ const CAMS = [
     K(28.75, 84, 0, 3.73, .728, 0, -.31), K(38.75, 84, 0, 3.73, .728, 0, -.31), K(42.5, 82, 0, 3.62, .74, 0, -.31),
   ],
   [ // shot 5: low, tracking along the floor timeline to 1808; rise to the trio; shot 6: push in to the valve
-    K(42.5, 16, -14, 2.2, -.2, 0, .22), K(43.0, 16, -14, 2.2, -.2, 0, .22), K(47.6, 17, -10, 2.4, 2.3, 0, -.05),
+    K(42.5, 16, -14, 2.2, -.2, 0, .22), K(43.0, 16, -14, 2.2, -.2, 0, .22), K(47.6, 17, -10, 2.4, 2.3, 0, .2),
     K(49.2, 30, -6, 3.4, TL(1808) + .04, 0, -.53), K(53.75, 31, -4, 3.3, TL(1808) + .06, 0, -.53),
     K(55.2, 50, 8, 1.5, ROT.x + .13, 0, ROT.z - .09), K(59.0, 51, 8, 1.42, ROT.x + .13, 0, ROT.z - .09), K(64.4, 52, 9, 1.38, ROT.x + .13, 0, ROT.z - .09),
   ],
@@ -512,9 +512,13 @@ function lipReadout(t) {
 // the floor timeline: a ruled line in front of the instruments, a tick every 50 years
 function timeline(t) {
   if (t < 42.6 || t > 49.0) return;
-  const a = 1 - ss(seg(t, 48.3, 48.9));
   const xs = TL(1480), xe = clamp(STATE.camX + .75, xs, TL(1830)) * ss(seg(t, 42.6, 43.2)) + xs * (1 - ss(seg(t, 42.6, 43.2)));
   const P = x => scr(x, TLY, TLZ);
+  // the line's lowest point on screen: everything hung from it fades before it nears the subtitle bar
+  const L0 = P(xs), L1 = P(xe), yAt = X => L0[1] + (L1[1] - L0[1]) * (X - L0[0]) / ((L1[0] - L0[0]) || 1);
+  const yLow = Math.max(yAt(clamp(L0[0], 0, W)), yAt(clamp(L1[0], 0, W)));
+  const clear = bottom => 1 - ss(seg(bottom, 945, 985));
+  const a = (1 - ss(seg(t, 48.3, 48.9))) * clear(yLow + 40);
   line([P(xs), P(xe)], PAL.ink, 1.4, a * .8);
   for (let y = 1500; y <= 1850; y += 50) {
     const x = TL(y); if (x > xe) break;
@@ -528,15 +532,16 @@ function timeline(t) {
     line([[p[0], p[1] - 14], [p[0], p[1] + 14]], PAL.ink, 2.4, a * k);
     txt('tl.1808', '1808', p[0], p[1] - 22, F.mono, PAL.ink, { align: 'center', alpha: a * k });
   }
-  // three centuries of church and town bands: a bracket under the line, drawn as the camera travels
+  // three centuries of church and town bands: a bracket above the line (below it would run into the subtitles), drawn as the camera travels
   if (t >= 43.2 && t < 48.6) {
-    const ba = ss(seg(t, 43.2, 43.6)) * (1 - ss(seg(t, 47.9, 48.5)));
     const b0 = TL(1550), b1 = lerp(b0, TL(1800), eio(seg(t, 43.4, 47.4)));
-    const A = P(b0), B = P(b1), dy = 64;
-    line([[A[0], A[1] + dy - 8], [A[0], A[1] + dy], [B[0], B[1] + dy], [B[0], B[1] + dy - 8]], PAL.ink, 1.4, a * ba);
+    const A = P(b0), B = P(b1), dy = -30;
+    const ba = ss(seg(t, 43.2, 43.6)) * (1 - ss(seg(t, 47.9, 48.5)));
+    line([[A[0], A[1] + dy + 8], [A[0], A[1] + dy], [B[0], B[1] + dy], [B[0], B[1] + dy + 8]], PAL.ink, 1.4, a * ba);
     const s = '1500s–1800 · churches and town bands', w = tw(s, F.sec);
     const tx = clamp(Math.max(A[0], 140), 140, Math.max(140, B[0] - w));
-    txt('tl.br', s, tx, Math.min(A[1] + dy + 34, H - 150), F.sec, PAL.ink, { alpha: a * ba });
+    const yB = x => A[1] + (B[1] - A[1]) * clamp((x - A[0]) / ((B[0] - A[0]) || 1), 0, 1);   // the bracket's height at screen x
+    txt('tl.br', s, tx, Math.min(yB(tx), yB(tx + w)) + dy - 14, F.sec, PAL.ink, { alpha: a * ba });   // clear of the bracket all along the label
   }
 }
 

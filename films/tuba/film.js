@@ -109,13 +109,14 @@ const K = (t, el, az, d, x, y, z) => ({ t, el, az, d, x, y, z });
 // a target shifted k metres to the screen's right (camera azimuth az): the subject sits left of centre
 const R = (P, az, k) => ({ x: P.x + k * Math.cos(deg(az)), z: P.z - k * Math.sin(deg(az)) });
 const KR = (t, el, az, d, P, k, y = 0) => { const q = R(P, az, k); return K(t, el, az, d, q.x, y, q.z); };
+// a cut inside shot 2, on the sentence break: pulling out from the mouthpiece swept the serpent through the subtitles
+const CUT2 = 18.3, CAM2B = [KR(CUT2, 46, 2, 2.4, SEC, .3), KR(27.5, 42, 12, 2.3, SEC, .3)];
 const CAMS = [
   [ // shot 1: the serpent draws itself on; slow orbit
     KR(0, 42, 14, 2.6, SEC, .34), KR(13.5, 38, 2, 2.5, SEC, .32),
   ],
-  [ // shot 2: close on the mouthpiece, then pull out over the holes
-    K(13.5, 22, -32, .46, RIMS.x + .05, 0, RIMS.z), K(17.4, 23, -28, .44, RIMS.x + .055, 0, RIMS.z),
-    KR(19.2, 44, 6, 2.35, SEC, .3), KR(27.5, 42, 12, 2.3, SEC, .3),
+  [ // shot 2: close on the mouthpiece; at CUT2 a cut to the whole serpent over its holes
+    K(13.5, 22, -32, .46, RIMS.x + .05, 0, RIMS.z), K(17.4, 23, -28, .44, RIMS.x + .055, 0, RIMS.z), K(18.3, 23, -27, .44, RIMS.x + .056, 0, RIMS.z),
   ],
   [ // shot 3: the ophicleide lands; push in on the keys
     KR(27.5, 36, -8, 3.2, SEC, .5), KR(34.0, 38, 4, 2.95, SEC, .45), KR(46.0, 36, 10, 2.9, SEC, .45),
@@ -147,7 +148,7 @@ function hermite(keys, t) {
 }
 function camAt(t) {
   let si = 0; while (si < CAM_CUTS.length && t >= CAM_CUTS[si]) si++;
-  let c = hermite(CAMS[si], t);
+  let c = hermite(si === 1 && t >= CUT2 ? CAM2B : CAMS[si], t);
   if (QS.has('cam')) { const v = QS.get('cam').split(',').map(Number); c = { el: v[0], az: v[1], d: v[2], x: v[3], y: v[4], z: v[5] }; }
   const el = deg(c.el), az = deg(c.az);
   camera.position.set(c.x + c.d * Math.cos(el) * Math.sin(az), c.y + c.d * Math.sin(el), c.z + c.d * Math.cos(el) * Math.cos(az));
@@ -515,8 +516,8 @@ function overlay(t, st) {
     label('six', t, 9.6, 13.0, ptW(SE, SE.holes[2].s, .03), [760, 830], 'Six finger holes', 'control', PAL.ctrl);
   }
   // shot 2: lips, air, holes
-  if (t >= 13.8 && t < 18.4) label('lips', t, 14.0, 18.0, SE.world(-SE.mpLen - .011, .016, 0), [820, 780], 'Lips', 'energy: they buzz on the rim', PAL.energy);
-  if (t >= 14.4 && t < 18.4) label('air', t, 14.6, 18.0, ptW(SE, .06, .012), [1290, 650], 'Air column', 'transmission: it rings', PAL.trans);
+  if (t >= 13.8 && t < 18.4) label('lips', t, 14.0, 17.85, SE.world(-SE.mpLen - .011, .016, 0), [820, 780], 'Lips', 'energy: they buzz on the rim', PAL.energy);
+  if (t >= 14.4 && t < 18.4) label('air', t, 14.6, 17.85, ptW(SE, .06, .012), [1290, 650], 'Air column', 'transmission: it rings', PAL.trans);
   lipTag(t);
   if (t >= 23.5 && t < 27.5) label('fing', t, 23.7, 27.2, ptW(SE, SE.holes[3].s, .03), [700, 830], 'Finger holes', 'small, spaced for the hands', PAL.ctrl);
   ruler(t, st);
@@ -576,6 +577,7 @@ window.TEXTS = t => { renderAt(t); return TX; };
   at(CUE.buzz, 'buzz', { t1: 17.4, f: [[CUE.buzz, BUZZN * SERP.f1]] });
   at(CUE.ring, 'air', { d: 1.1, soft: 1 });
   at(CUE.lipsOut[0], 'lift', { soft: 1 });
+  at(CUT2, 'cut');
   CUE.scale.forEach((o, i) => { if (i > 0) at(o.t - .08, 'finger'); at(o.t, 'note', { inst: 'tuba', p: o.m, d: o.d, v: .62, g: 1.5, serpent: 1, i }); });
   at(CUE.closeAll[0], 'finger', { n: 6 });
   // the ophicleide
