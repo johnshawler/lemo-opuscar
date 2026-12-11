@@ -1,0 +1,22 @@
+The French Horn: credits and third-party assets
+
+Music: original score written for this film, played on sampled instruments.
+Samples (CC0 1.0): VS Chamber Orchestra: Community Edition (Versilian Studios / Sam Gossner) and
+  Versilian Community Sample Library (Versilian Studios). Marimba, vibraphone, harp, glockenspiel,
+  cello and double-bass pizzicato; French horn, sustained and staccato (its notes; the bend
+  and the veiled hand notes made in code from the same samples).
+  https://github.com/sgossner/VSCO-2-CE · https://github.com/sgossner/VCSL
+
+Narration: synthetic voice ("af_heart") made with the Kokoro-82M text-to-speech model by hexgrad,
+  Apache License 2.0 (https://huggingface.co/hexgrad/Kokoro-82M), run with kokoro-onnx (MIT,
+  https://github.com/thewh1teagle/kokoro-onnx).
+Speech check: faster-whisper (MIT).
+
+Fonts (SIL Open Font License 1.1, licence texts in fonts/):
+  Inter by Rasmus Andersson (https://github.com/rsms/inter)
+  IBM Plex Mono by IBM (https://github.com/IBM/plex)
+
+Software: three.js r170 (MIT, https://threejs.org). Sound effects, the lip buzz and the mix are
+  synthesised in code (numpy/scipy); no recorded effects are used.
+
+Picture: every frame is drawn in code (instruments modelled from published dimensions; see FACTS.md).
