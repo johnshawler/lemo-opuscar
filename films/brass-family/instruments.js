@@ -235,37 +235,55 @@ export function trumpet() {
 }
 
 // ───────────────────────── trombone ─────────────────────────
-// slide travel for position n follows the acoustic length (2.97 m for 2.70 m of tube): 7th position 61.5 cm out
-export const TB = { L: 2.70, LA: 2.97, pos: n => TB.LA * (Math.pow(2, (n - 1) / 12) - 1) / 2 };
+// After a side view of a modern tenor (Adam Weiss's labelled "Parts of the Trombone"), with measured slide and bell-section
+// proportions: inner slide leg 1 along +x from the mouthpiece, the crook, leg 2 back to the slide receiver; a gooseneck steps
+// the neckpipe toward the bell side; the neckpipe runs back past the player's head to the bell bow (main tuning slide, with
+// its brace and counterweight), and the bell tube runs forward on the far side, its rim level with about 4th position.
+// Slide travel for position n follows the acoustic length (2.97 m for 2.70 m of tube): 7th position 61.5 cm out.
+export const TB = { L: 2.70, LA: 2.97, sl: .76, Rc: .034, pos: n => TB.LA * (Math.pow(2, (n - 1) / 12) - 1) / 2 };
 export function trombone() {
-  const Rc = .045, Rb = .11;
-  const gap = .32, fixed = .70 * 2 + PI * Rc + gap + PI * Rb;
-  const rest = TB.L - fixed;
+  const { sl, Rc } = TB, Rb = .052, rx = .10, goose = .035, back = -.30;
+  const al = 55 * PI / 180, rg = goose / (2 * (1 - Math.cos(al))), gx = 2 * rg * Math.sin(al);
+  const xN = rx - gx, gap = xN - (back + Rb), zN = -2 * Rc - goose;
+  const fixed = sl + PI * Rc + (sl - rx) + 2 * rg * al + gap + PI * Rb, rest = TB.L - fixed;
   const ins = new Instrument({
     name: 'trombone', ds: .006, M: 32, wall: .0013, yGround: -.108, dyeEdge: .01, wetW: .08,
     mp: { sr: 1.32, su: 1.28 }, params0: { d: 0 },
-    makeCmds: p => [S(.70 + p.d, { id: 'slideIn' }), A(PI * Rc, PI, { id: 'crook' }), S(.70 + p.d, { id: 'slideOut' }), S(gap), A(PI * Rb, PI, { id: 'tbow' }), S(rest, { id: 'bell' })],
+    makeCmds: p => [S(sl + p.d, { id: 'slideIn' }), A(PI * Rc, PI, { id: 'crook' }), S(sl - rx + p.d, { id: 'slideOut' }),
+      A(rg * al, -al, { id: 'goose' }), A(rg * al, al, { id: 'goose' }), S(gap, { id: 'neck' }), A(PI * Rb, -PI, { id: 'tbow' }), S(rest, { id: 'bell' })],
     lenMax: c => c.id === 'slideIn' || c.id === 'slideOut' ? c.len + .64 : c.len,
     boreFn: L => boreProfile({ L, r0: .0055, rb: .00695, leadLen: .10, cone: .25, F: .55, R: .108 }),
     build(ins) {
-      // outer slide sleeves (control), riding over the inner slide tubes
+      // outer slide tubes (control), riding over the inner slide tubes from just ahead of the receiver to the crook
+      const xo = rx + .03;
       ins.sleeves = [];
       for (let e = 0; e < 2; e++) {
-        const cm = withSamples([S(.67)], .006);
-        const P = samplePath(cm, 1, e ? PI : 0);
+        const P = samplePath(withSamples([S(sl - xo)], .006), 1, e ? PI : 0);
         const t = new Tube(P.s.length, 32); t.update(P, P.s.map(() => .0099), P.s.map(() => .0013), 0);
-        const m = ins.add(new THREE.Mesh(t.geo, makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .01, wetW: .06 })));
-        ins.sleeves.push(m);
+        ins.sleeves.push(ins.add(new THREE.Mesh(t.geo, makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .01, wetW: .06 }))));
       }
+      // stays and braces: the inner slide's stay and the hand-slide brace at the player's end of the slide (control: they move
+      // with it or hold it); two bell braces and the tuning slide's brace with its round counterweight (transmission)
+      const bar = (len, r) => { const g = cylinder(r, -len / 2, len / 2, 16); g.rotateX(PI / 2); return g; };
+      const mat = c => makeMat({ colA: PAL.neutral, colB: c, edge: .01, wetW: .06 });
+      ins.stayIn = ins.add(new THREE.Mesh(bar(2 * Rc, .0026), mat(PAL.trans)));
+      ins.stayOut = ins.add(new THREE.Mesh(bar(2 * Rc, .0026), mat(PAL.ctrl)));
+      ins.bellParts = [bar(2 * Rb, .0024), bar(2 * Rb, .0024), bar(2 * Rb, .0024), cylinder(.019, -.007, .007, 32)].map(g => ins.add(new THREE.Mesh(g, mat(PAL.trans))));
+      for (const m of [...ins.sleeves, ins.stayIn, ins.stayOut, ...ins.bellParts]) m.userData.nocut = true;
       ins.onUpdate = () => {
         const d = ins.params.d;
-        // straight sleeves only while the slide is straight (coiled pose); they ride with the crook
-        const a = ins.at(.70 + d), b = ins.at(.70 + d + PI * Rc);
-        ins.sleeves[0].position.set(a.x - .67, a.y, a.z);
+        // straight parts only while the slide is straight (coiled pose); the sleeves and the brace ride with the crook
+        const a = ins.at(sl + d), b = ins.at(sl + d + PI * Rc);
+        ins.sleeves[0].position.set(a.x - (sl - xo), a.y, a.z);
         ins.sleeves[1].position.set(b.x, b.y, b.z);
+        ins.stayIn.position.set(xo - .012, 0, -Rc);
+        ins.stayOut.position.set(xo + .02 + d, 0, -Rc);
+        const [br1, br2, ts, cw] = ins.bellParts;
+        br1.position.set(back + Rb + .10, 0, zN - Rb); br2.position.set(xN - .02, 0, zN - Rb);
+        ts.position.set(back + Rb + .035, 0, zN - Rb); cw.position.set(back + Rb + .035, 0, zN - Rb);
         const show = ins.ws > .999;
-        ins.sleeves[0].visible = ins.sleeves[1].visible = show;
-        ins.mat.uniforms.rangeR.value.set(.70 + d - .002, .70 + d + PI * Rc + .002);
+        for (const m of [...ins.sleeves, ins.stayIn, ins.stayOut, ...ins.bellParts]) m.visible = show;
+        ins.mat.uniforms.rangeR.value.set(sl + d - .002, sl + d + PI * Rc + .002);
       };
     },
   });
@@ -273,52 +291,107 @@ export function trombone() {
 }
 
 // ───────────────────────── horn in F ─────────────────────────
-// The hoop: from the mouthpiece the leadpipe runs round the outside of the hoop, turns in and rises over the wraps to the
-// rotary valves inside it, U-turns down onto the innermost wrap, spirals outward 2½ turns, and the bell grows out of the last
-// wrap tangentially. Built so the leadpipe arc and the wraps share one centre.
-export const HN = { L: 3.70, a: .06, Rl: .225, phi1: PI / 3, rt: .045, dy: .034, r0: .12, pitch: .028, W: 2.5, dIn: .075, valves: .10, bellS: .20, bellK: .5 };
+// Laid out after Kanstul's parts drawing of its CFH285 single F horn, in the pose of a labelled photo of a modern horn
+// (mouthpiece at the top left, rotors down the left inside the hoop, bell to the right: the film turns it so). The leadpipe
+// enters the hoop band beside the mouthpiece and runs round it to the main tuning slide; a hairpin brings the air into the
+// rotor row, the valve slides lying inside the hoop; a U-turn starts the inner loop (one oblong lap), which runs out onto the
+// hoop; the wraps grow from 13.5 to 15.7 cm in radius and the bell branch leaves on a tangent, a 30.4 cm bell at its end.
+// Design frame: X right, Y up the picture, the hoop's centre at the origin; the instrument's local frame has x = X − X0,
+// z = −(Y − Y0). Drawn from the rotor-cap side, then mirrored top to bottom to the photo's hand.
+const D2R = PI / 180;
+function hornLayout({ L, rOut = .157, peel = -15, bellBend = -12, xR = 0, slideLeg = .018, yRow = .085 }) {
+  const cmds = [], marks = {};
+  const jA = 50, rL0 = .141, rhoL = .045;
+  const Y0 = rL0 * Math.sin((jA + 90) * D2R) - rhoL * (1 - Math.cos(jA * D2R));
+  const X0 = rL0 * Math.cos((jA + 90) * D2R) - rhoL * Math.sin(jA * D2R) - .047;
+  let X = X0, Y = Y0, th = 0, s = 0;
+  const st = (len, o = {}) => { if (len <= 1e-6) return; cmds.push(S(len, o)); X += Math.cos(th) * len; Y += Math.sin(th) * len; s += len; };
+  const arc = (rho, dDeg, o = {}) => {                 // + = left (CCW)
+    const d = dDeg * D2R, len = Math.abs(d) * rho; if (len <= 1e-6) return;
+    const sg = Math.sign(d), cx = X - sg * rho * Math.sin(th), cy = Y + sg * rho * Math.cos(th);
+    th += d; X = cx + sg * rho * Math.sin(th); Y = cy - sg * rho * Math.cos(th);
+    cmds.push(A(len, d, o)); s += len;
+  };
+  const mark = k => { marks[k] = { s, X, Y, th }; };
+  const phi = () => Math.atan2(Y, X) / D2R, rad = () => Math.hypot(X, Y);
+  const cwTo = (p, o = {}) => { let a0 = phi(); while (a0 < p) a0 += 360; arc(rad(), -(a0 - p), o); };
+  // 1. leadpipe: in from the left, bending up into the hoop band (on top of the wraps), then clockwise over the top
+  st(.047, { id: 'lead' }); arc(rhoL, jA, { id: 'lead', dy: .020 }); cwTo(97, { id: 'lead' });
+  // 2. main tuning slide: a U dropping from the top of the hoop toward the rotors
+  arc(.010, -97, { id: 'mslide' }); st(slideLeg, { id: 'mslide' }); arc(.0115, 180, { id: 'mslide' }); st(slideLeg, { id: 'mslide' }); arc(.010, -100, { id: 'mslide' });
+  // 3. on round the top, then a hairpin into the rotor row, which runs west
+  cwTo(55, { id: 'lead' });
+  const rho = (rad() * Math.sin(phi() * D2R) - yRow) / (1 + Math.sin(phi() * D2R));
+  arc(rho, -(th / D2R + 180), { id: 'hairpin', dy: -.020 });
+  mark('row0');
+  const rot = [[1, .040], [2, .004], [3, -.032]], xEnd = -.050, rotS = {};
+  for (const [id, x] of rot) rotS[id] = s + (X - x);
+  st(X - xEnd, { id: 'valves' });
+  // 4. a U-turn under the row onto the inner loop: one oblong lap, out onto the hoop at its left
+  const xLo = -.085, rO = .050, rIn = -xLo + rO;
+  arc((yRow - rO) / 2, 180, { id: 'turn', dy: -.010 });
+  st(xR - X, { id: 'oblong' }); arc(rO, -180, { id: 'oblong' }); st(X - xLo, { id: 'oblong' }); arc(rO, -90, { id: 'oblong' });
+  mark('hoop0');
+  // 5. the wraps: as many whole turns as bring the bell branch out at `peel` with about 40 cm to the rim
+  const fixed = s, rm = (rIn + rOut) / 2;
+  let best = null;
+  for (let n = 0; n < 5; n++) {
+    let sw = phi() - peel; while (sw < 0) sw += 360; sw += 360 * n;
+    const bl = L - fixed - sw * D2R * rm;
+    if (bl > .28 && bl < .52 && (!best || Math.abs(bl - .40) < Math.abs(best.bl - .40))) best = { sw, bl };
+  }
+  const Phi = best.sw * D2R, nQ = Math.ceil(Phi / (PI / 2) - 1e-9);
+  for (let k = 0; k < nQ; k++) {
+    const a0 = k * PI / 2, a1 = Math.min(Phi, (k + 1) * PI / 2);
+    arc(rIn + (rOut - rIn) * ((a0 + a1) / 2) / Phi, -(a1 - a0) / D2R, { id: 'hoop', dy: .010 / nQ });
+  }
+  mark('peel');
+  // 6. the bell branch: a gentle curve, the flare at its end
+  arc((L - s) / Math.abs(bellBend * D2R), bellBend, { id: 'bell' });
+  // mirrored top to bottom (every turn reversed): the photo's hand, rotor caps still toward the camera
+  for (const m of Object.values(marks)) { m.Y = -m.Y; m.th = -m.th; }
+  return { cmds: cmds.map(c => c.t === 'A' ? { ...c, ang: -c.ang } : c), marks, rotS, X0, Y0: -Y0, row: { y: -yRow, rot }, my: -1 };
+}
+export const HN = { L: 3.70, rotC: -PI / 2 };       // rotC: the coiled horn turned a quarter clockwise, its bell to the right
 export function horn() {
-  const { L, a, Rl, phi1, rt, dy, r0, pitch, W, dIn, valves, bellS, bellK } = HN;
-  const rho = (rt + r0) / 2, D = Rl - rt;                 // the U-turn lands tangent on the inner wrap
-  const head = [S(a), A(Rl * phi1, phi1, { id: 'lead' }), A(rt * PI / 2, PI / 2, { dy }), S(dIn), S(valves, { id: 'valves' }), S(D - dIn - valves), A(PI * rho, PI, { dy: -dy })];
-  const wraps = []; const nA = Math.round(W * 4);
-  for (let k = 0; k < nA; k++) { const r = r0 + pitch * (k + .5) / 4; wraps.push(A(r * PI / 2, PI / 2)); }
-  const rOut = r0 + pitch * W, la = L - sumLen(head) - sumLen(wraps) - bellS;
-  const sValves = a + Rl * phi1 + rt * PI / 2 + dIn;
+  const H = hornLayout({ L: HN.L });
+  const xL = X => X - H.X0, zL = Y => -(Y - H.Y0);
   const ins = new Instrument({
-    name: 'horn', ds: .007, M: 32, wall: .0012, yGround: -.155, dyeEdge: .012, wetW: .1,
+    name: 'horn', ds: .007, M: 32, wall: .0012, yGround: -.165, dyeEdge: .012, wetW: .1,
     mp: { sr: .95, su: .95 },
-    makeCmds: () => [...head, ...wraps, A(la, la / rOut * bellK, { id: 'bell' }), S(bellS)].map(c => ({ ...c })),
-    boreFn: L => boreProfile({ L, r0: .0040, rb: .0058, leadLen: sValves, cone: .9, F: .52, R: .152 }),
+    makeCmds: () => H.cmds.map(c => ({ ...c })),
+    boreFn: L => boreProfile({ L, r0: .0040, rb: .0058, leadLen: H.marks.row0.s, cone: .9, F: .52, R: .152 }),
     build(ins) {
       ins.rotors = []; ins.slides = [];
-      const RS = .008, LS = [.13, .11, .09];               // valve slides: short U-loops toward the hoop's centre
-      for (let i = 0; i < 3; i++) {
-        const m = ins.addExtra(new THREE.Mesh(cylinder(.0125, -.016, .016, 36), makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .002 })));
-        ins.rotors.push(m);
-        const P = samplePath(loopCmds(LS[i], RS), 1, PI / 2);
+      // valve slides: U-loops from the rotors into the hoop (drawn shorter than real)
+      const LS = { 1: .24, 2: .15, 3: .27 }, RS = .0075;
+      for (const [id, X] of H.row.rot) {
+        const casing = ins.addExtra(new THREE.Mesh(cylinder(.0125, -.016, .016, 36), ctrlMat()));
+        const cap = ins.addExtra(new THREE.Mesh(cylinder(.0085, .016, .0195, 32), ctrlMat()));
+        ins.rotors.push({ id, s: H.rotS[id], casing, cap });
+        const P = samplePath(uCmds(LS[id], RS, H.my), 1, -H.my * PI / 2);
         const lt = new Tube(P.s.length, 24);
-        lt.update(P, P.s.map(() => .005), P.s.map(() => .0011), 0);
+        lt.update(P, P.s.map(() => .0052), P.s.map(() => .0011), 0);
         const sl = ins.addExtra(new THREE.Mesh(lt.geo, makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .004, wetW: .03 })));
+        sl.position.set(xL(X - RS), .012, zL(H.row.y - H.my * .010));
         sl.userData.nocut = true; ins.slides.push(sl);
       }
       ins.onUpdate = () => {
-        ins.rotors.forEach((m, i) => {
-          const p = ins.at(sValves + .02 + i * .03);
-          m.position.set(p.x, p.y, p.z);
-          const sl = ins.slides[i];
-          sl.position.set(p.x + RS * Math.cos(p.th), p.y, p.z - RS * Math.sin(p.th)); sl.rotation.y = p.th;
-        });
+        for (const r of ins.rotors) { const p = ins.at(r.s); r.casing.position.set(p.x, p.y, p.z); r.cap.position.set(p.x, p.y, p.z); }
       };
     },
   });
-  ins.sValves = sValves;
-  // label anchor: the front-most point of the wraps (the hoop, not the leadpipe or the bell)
-  const sW0 = sumLen(head), sW1 = sW0 + sumLen(wraps);
+  ins.sValves = H.marks.row0.s; ins.rotC = HN.rotC; ins.layout = H;
+  // label anchor: the wraps' point nearest the camera's foot (largest world z): the hoop, not the leadpipe or the bell
+  const sW0 = H.marks.hoop0.s, sW1 = H.marks.peel.s, V = new THREE.Vector3();
   ins.anchor = () => {
-    const P = ins.P; let best = -1;
-    for (let i = 0; i < P.s.length; i++) if (P.s[i] > sW0 && P.s[i] < sW1 && (best < 0 || P.z[i] > P.z[best])) best = i;
-    return ins.world(P.x[best], P.y[best] + .01, P.z[best]);
+    const P = ins.P; ins.inner.updateMatrixWorld(true); let best = null, bz = -1e9;
+    for (let i = 0; i < P.s.length; i++) {
+      if (P.s[i] <= sW0 || P.s[i] >= sW1) continue;
+      V.set(P.x[i], P.y[i] + .01, P.z[i]).applyMatrix4(ins.inner.matrixWorld);
+      if (V.z > bz) { bz = V.z; best = V.clone(); }
+    }
+    return best;
   };
   return ins;
 }

@@ -62,8 +62,8 @@ function dyeAll(ins, acc = 0) {
   setDye(ins.mpMesh, 99, COL.energy);
   setDye(ins.mesh, 99, COL.trans); ins.mat.uniforms.colR.value.copy(sc);
   for (const m of ins.sleeves || [ins.sleeve]) setDye(m, 99, sc);
-  if (ins.stayIn) { setDye(ins.stayIn, 99, COL.trans); setDye(ins.stayOut, 99, sc); setDye(ins.brace, 99, COL.trans); }
-  if (ins.garland) setDye(ins.garland, 99, COL.trans);
+  if (ins.stayIn) { setDye(ins.stayIn, 99, COL.trans); setDye(ins.stayOut, 99, sc); for (const m of ins.bellParts) setDye(m, 99, COL.trans); }
+  for (const m of ins.slideParts || []) setDye(m, 99, sc);
 }
 // the slide's velocity → accent (with a short tail, so that a hold between two moves stays lit)
 const accOf = (fd, t) => clamp((Math.abs(fd(t) - fd(t - .3)) + Math.abs(fd(t + .05) - fd(t))) / .006);
@@ -125,7 +125,7 @@ const trioAmp = t => ss(seg(t, CUE.trioChord - .05, CUE.trioChord + .35)) * (1 -
 // ───────────────────────── assembly (shot 1) ─────────────────────────
 const sl = OLD.sl, Rc = OLD.Rc;
 const PARTS = [
-  { m: () => [OLD.mesh2, OLD.garland, OLD.brace], off: [0, .36, -.22], tag: 'BELL SECTION', anchor: () => { const a = OLD.at(OLD.L - .34); return [a.x, a.y + .03, a.z]; } },
+  { m: () => [OLD.mesh2, ...OLD.bellParts], off: [0, .36, -.22], tag: 'BELL SECTION', anchor: () => { const a = OLD.at(OLD.L - .34); return [a.x, a.y + .03, a.z]; } },
   { m: () => [OLD.mesh], off: [-.05, .22, .12], tag: 'INNER SLIDE', anchor: () => { const a = OLD.at(.36); return [a.x, a.y, a.z]; } },
   { m: () => [OLD.mesh3, ...OLD.sleeves], off: [.36, .10, .05], tag: 'OUTER SLIDE', anchor: () => { const a = OLD.at(sl + PI * Rc / 2); return [a.x + .01, a.y, a.z]; } },
   { m: () => [OLD.mpMesh], off: [-.34, .05, .02], tag: 'MOUTHPIECE', anchor: () => [-OLD.mpLen * .6, 0, .012] },
@@ -144,7 +144,7 @@ function split(on) {
 put(OLD, 0, 0); OLD.update(1, { d: 0 }); OLD.group.updateMatrixWorld(true);
 const RIM = OLD.world(-OLD.mpLen, 0, 0);
 put(NEW, TL(1839), Z.new); NEW.update(1, { d: 0 }); NEW.group.updateMatrixWorld(true);
-const ROT = NEW.world(NEW.valveX, 0, -2 * NEW.Rc);
+const ROT = NEW.world(NEW.valveX, 0, NEW.valveZ);
 NEW.update(1, { d: 0, m: 1 }); put(NEW, TL(2000), Z.new); NEW.group.updateMatrixWorld(true);
 const BELL = (() => { const a = NEW.at(NEW.L); return NEW.world(a.x, a.y, a.z); })();
 NEW.update(1, { d: 0, m: 0 });
@@ -166,7 +166,7 @@ const CAMS = [
   [ // shot 5: low, tracking along the floor timeline to 1808; rise to the trio; shot 6: push in to the valve
     K(42.5, 16, -14, 2.2, -.2, 0, .22), K(43.0, 16, -14, 2.2, -.2, 0, .22), K(47.6, 17, -10, 2.4, 2.3, 0, -.05),
     K(49.2, 30, -6, 3.4, TL(1808) + .04, 0, -.53), K(53.75, 31, -4, 3.3, TL(1808) + .06, 0, -.53),
-    K(55.2, 50, 8, 1.4, ROT.x + .22, 0, ROT.z - .11), K(59.0, 51, 8, 1.3, ROT.x + .21, 0, ROT.z - .11), K(64.4, 52, 9, 1.26, ROT.x + .21, 0, ROT.z - .11),
+    K(55.2, 50, 8, 1.5, ROT.x + .13, 0, ROT.z - .09), K(59.0, 51, 8, 1.42, ROT.x + .13, 0, ROT.z - .09), K(64.4, 52, 9, 1.38, ROT.x + .13, 0, ROT.z - .09),
   ],
   [ // shot 7: low three-quarter on the bell as it grows
     K(64.4, 13, 142, 1.5, BELL.x - .16, 0, BELL.z - .02), K(68.8, 14, 136, 1.42, BELL.x - .16, 0, BELL.z - .02),
@@ -239,7 +239,7 @@ function sceneAt(t) {
       setDye(OLD.mesh, t < CUE.dyeT[0] ? -1 : (OLD.L + .1) * seg(t, ...CUE.dyeT), COL.trans);
       OLD.mat.uniforms.colR.value.copy(lerpC(COL.ctrl, COL.accent, acc));
       const tf = t < CUE.dyeT[1] ? -1 : 99;
-      for (const m of [OLD.stayIn, OLD.brace, OLD.garland]) setDye(m, tf, COL.trans);
+      for (const m of [OLD.stayIn, ...OLD.bellParts]) setDye(m, tf, COL.trans);
       const sc = lerpC(COL.ctrl, COL.accent, acc), cf = t < CUE.dyeC ? -1 : sl * eo(seg(t, CUE.dyeC, CUE.dyeC + .5));
       for (const m of OLD.sleeves) setDye(m, cf, sc);
       setDye(OLD.stayOut, t < CUE.dyeC ? -1 : 99, sc);
@@ -681,8 +681,8 @@ function overlay(t, st) {
   }
   // shot 6: the F attachment
   if (t >= 55.6 && t < 64.4) {
-    label('fatt', t, 56.0, 63.9, NEW.world(NEW.valveX, .017, -2 * NEW.Rc), [1300, 160], 'F attachment', 'C. F. Sattler, Leipzig, 1839', PAL.ctrl, { secondary: t > 59.2 && t < 62.9 });
-    label('trig', t, 58.9, 62.9, NEW.world(NEW.valveX + .10, .021, -2 * NEW.Rc - .008), [1600, 560], 'Thumb trigger', 'turns the rotor', PAL.accent);
+    label('fatt', t, 56.0, 63.9, NEW.world(NEW.valveX, .017, NEW.valveZ), [1300, 160], 'F attachment', 'C. F. Sattler, Leipzig, 1839', PAL.ctrl, { secondary: t > 59.2 && t < 62.9 });
+    label('trig', t, 58.9, 62.9, NEW.world(NEW.valveX + .10, .021, NEW.valveZ + .014), [1600, 560], 'Thumb trigger', 'turns the rotor', PAL.accent);
   }
   bigNum('n90', t, 60.1, 63.9, 150, 214, '+0.90', 'm', 'of tube in the loop');
   if (t >= 61.2 && t < 64.4) txt('fourth', 'B♭ → F · A FOURTH LOWER', 154, 318, F.mono, PAL.ink, { alpha: ss(seg(t, 61.3, 61.6)) * (1 - ss(seg(t, 64.0, 64.4))), ls: 1.5 });

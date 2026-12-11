@@ -53,6 +53,7 @@ function pose(ins, w, cc, cs, y = 0, params) {
   ins.update(w, params);
   const k = ins.ks(w).reduce((a, b) => a + b, 0) / ins.cmds.length;
   const e = ss(clamp(w <= 0 ? 0 : (w >= 1 ? 1 : (k - ins.k0) / (1 - ins.k0))));
+  ins.group.rotation.y = (ins.rotC || 0) * e;           // the horn lies turned when coiled, straight in the bar chart
   ins.place(lerp(cs[0], cc[0], e), lerp(cs[1], cc[1], e), y);
 }
 for (const i of ALL) { i.k0 = i.cmds.filter(c => c.t !== 'A' && !c.dy).length / i.cmds.length; }
@@ -258,6 +259,8 @@ function sceneAt(t) {
     B.mat.uniforms.colR.value.copy(lerpC(COL.ctrl, COL.accent, slideAcc));
     setDye(B.mesh, t < CUE.tbDye[0] + .2 ? -1 : (B.L + .1) * seg(t, CUE.tbDye[0] + .2, CUE.tbDye[1]), COL.trans);
     for (const m of B.sleeves) setDye(m, t < CUE.tbDye[1] - .4 ? -1 : 9, lerpC(COL.ctrl, COL.accent, slideAcc));
+    setDye(B.stayOut, t < CUE.tbDye[1] - .4 ? -1 : 9, lerpC(COL.ctrl, COL.accent, slideAcc));
+    for (const m of [B.stayIn, ...B.bellParts]) setDye(m, t < CUE.tbDye[1] - .2 ? -1 : 9, COL.trans);
     if (SECTION) B.setCut(t < CUE.tbDye[0] ? 1e3 : lerp(.03, 0, ss(seg(t, CUE.tbDye[0], CUE.tbDye[0] + .8))));
   }
   // ── horn and tuba: land, dye, (later) unwind
@@ -519,7 +522,7 @@ function overlay(t, st) {
   // shot 9: slide
   if (t >= 57.2 && t < 64.8) {
     B.group.updateMatrixWorld(true);
-    const d = B.params.d, c = B.at(.70 + d + Math.PI * .045 / 2);
+    const d = B.params.d, c = B.at(TB.sl + d + Math.PI * TB.Rc / 2);
     label('lab.slide', t, 57.4, 64.2, B.world(c.x, .01, c.z), [1240, 250], 'Slide', 'control: seven positions, a semitone apart', PAL.ctrl);
   }
   if (t >= CUE.slide && t < 67.0) {
@@ -528,7 +531,7 @@ function overlay(t, st) {
     const a = 1 - ss(seg(t, 64.6, 65.2));
     for (let n = 1; n <= 7; n++) {
       const tn = CUE.slide + (n - 1) * BEAT; if (t < tn) continue;
-      const d = TB.pos(n), c = B.at(.70 + d + Math.PI * .045 / 2);
+      const d = TB.pos(n), c = B.at(TB.sl + d + Math.PI * TB.Rc / 2);
       const p = scrV(B.world(c.x + .05, 0, c.z + .14));
       txt('pos.' + n, String(n), p[0], p[1], F.mono, n === Math.min(7, Math.floor((t - CUE.slide) / BEAT) + 1) ? PAL.ink : PAL.grey, { align: 'center', alpha: a, pass: true });
     }
