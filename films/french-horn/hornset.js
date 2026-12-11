@@ -1,6 +1,6 @@
 // The French horn film's instruments: a French hunting horn (trompe de chasse) in D, a hand horn (natural horn) in F, and the
-// series' modern horn as a double horn in F/B♭ (B♭ horn with three rotary valves + the F coil, switched by a thumb rotor).
-// Each main path is exactly its instrument's length (the double horn: the B♭ path, plus the F coil); layouts are simplified.
+// series' modern horn as a double horn in F/B♭ (B♭ horn with three rotary valves + the F wrap, switched by a thumb rotor).
+// Each main path is exactly its instrument's length (the double horn: the B♭ path, plus the F wrap); layouts are simplified.
 import * as THREE from 'three';
 import { samplePath, withSamples, Tube, Ribbon, lathe, cylinder, ellipsoid, boreProfile } from './geo.js';
 import { makeMat, shadowMat } from './mat.js';
@@ -156,85 +156,159 @@ export function handHorn() {
     bore: { r0: .0042, rb: .0052, leadLen: .10, cone: 1.0, F: .5, R: .14, gamma: .8 } });
 }
 
+// ───────────────────────── the modern horn: layout ─────────────────────────
+// Laid out after Kanstul's parts drawing of its CFH285 single F horn, checked against a labelled photo of a double horn.
+// Seen from the rotor caps: the mouthpiece outside the hoop; the leadpipe bends into the hoop band and runs clockwise over
+// the top; the main tuning slide drops from the top of the hoop toward the rotors; a hairpin brings the air into the rotor
+// row, which lies across the top of the hoop's inside, the valve slides hanging from it into the hoop; a U-turn under the
+// row starts the inner loop (one oblong lap), which runs out onto the hoop; clockwise wraps grow from 13.5 to 15.7 cm in
+// radius and the bell branch leaves at the lower right, a 30.5 cm bell at its end. Design frame: X right, Y up the
+// picture, the hoop's centre at the origin; the instrument's local frame has x = X − X0, z = −(Y − Y0).
+// The double horn in F/B♭ is the same horn with a thumb rotor at the head of the row and one wrap fewer on its B♭ side
+// (2.77 m): its F side is that wrap (0.93 m, with the F tuning slide), which the thumb rotor switches in or out.
+const D2R = PI / 180;
+export function hornLayout({ L, double = false, rOut = .157, peel = -15, bellBend = -12, xR = 0, slideLeg = .018, yRow = .085, mirror = true }) {
+  const cmds = [], marks = {};
+  const jA = 50, rL0 = .141, rhoL = .045;
+  const Y0 = rL0 * Math.sin((jA + 90) * D2R) - rhoL * (1 - Math.cos(jA * D2R));
+  const X0 = rL0 * Math.cos((jA + 90) * D2R) - rhoL * Math.sin(jA * D2R) - .047;
+  let X = X0, Y = Y0, th = 0, s = 0;
+  const st = (len, o = {}) => { if (len <= 1e-6) return; cmds.push(S(len, o)); X += Math.cos(th) * len; Y += Math.sin(th) * len; s += len; };
+  const arc = (rho, dDeg, o = {}) => {                 // + = left (CCW)
+    const d = dDeg * D2R, len = Math.abs(d) * rho; if (len <= 1e-6) return;
+    const sg = Math.sign(d), cx = X - sg * rho * Math.sin(th), cy = Y + sg * rho * Math.cos(th);
+    th += d; X = cx + sg * rho * Math.sin(th); Y = cy - sg * rho * Math.cos(th);
+    cmds.push(A(len, d, o)); s += len;
+  };
+  const mark = k => { marks[k] = { s, X, Y, th }; };
+  const phi = () => Math.atan2(Y, X) / D2R, rad = () => Math.hypot(X, Y);
+  const cwTo = (p, o = {}) => { let a0 = phi(); while (a0 < p) a0 += 360; arc(rad(), -(a0 - p), o); };
+  // 1. leadpipe: in from the left, bending up into the hoop band (on top of the wraps), then clockwise over the top
+  st(.047, { id: 'lead' }); arc(rhoL, jA, { id: 'lead', dy: .020 }); cwTo(97, { id: 'lead' });
+  // 2. main tuning slide: a U dropping from the top of the hoop toward the rotors
+  mark('slide0');
+  arc(.010, -97, { id: 'mslide' }); st(slideLeg, { id: 'mslide' }); arc(.0115, 180, { id: 'mslide' }); st(slideLeg, { id: 'mslide' }); arc(.010, -100, { id: 'mslide' });
+  mark('slide1');
+  // 3. on round the top, then a hairpin into the rotor row, which runs west
+  cwTo(55, { id: 'lead' });
+  const rho = (rad() * Math.sin(phi() * D2R) - yRow) / (1 + Math.sin(phi() * D2R));
+  arc(rho, -(th / D2R + 180), { id: 'hairpin', dy: -.020 });
+  mark('row0');
+  const rot = double ? [['T', .058], [1, .022], [2, -.014], [3, -.050]] : [[1, .040], [2, .004], [3, -.032]];
+  const xEnd = double ? -.068 : -.050, rotS = {};
+  for (const [id, x] of rot) rotS[id] = s + (X - x);
+  st(X - xEnd, { id: 'valves' });
+  mark('row1');
+  // 4. a U-turn under the row onto the inner loop: one oblong lap, out onto the hoop at its left
+  const xLo = -.085, rO = .050, rIn = -xLo + rO;
+  arc((yRow - rO) / 2, 180, { id: 'turn', dy: -.010 });
+  st(xR - X, { id: 'oblong' }); arc(rO, -180, { id: 'oblong' }); st(X - xLo, { id: 'oblong' }); arc(rO, -90, { id: 'oblong' });
+  mark('hoop0');
+  // 5. the wraps: as many whole turns as bring the F horn's bell branch out at `peel` with about 40 cm to the rim
+  const fixed = s, fixedF = double ? fixed - .018 : fixed, rm = (rIn + rOut) / 2, LF = 3.70;
+  let best = null;
+  for (let n = 0; n < 5; n++) {
+    let sw = phi() - peel; while (sw < 0) sw += 360; sw += 360 * n;
+    const bl = LF - fixedF - sw * D2R * rm;
+    if (bl > .28 && bl < .52 && (!best || Math.abs(bl - .40) < Math.abs(best.bl - .40))) best = { sw, bl };
+  }
+  const Phi = (best.sw - (double ? 360 : 0)) * D2R, nQ = Math.ceil(Phi / (PI / 2) - 1e-9);
+  for (let k = 0; k < nQ; k++) {
+    const a0 = k * PI / 2, a1 = Math.min(Phi, (k + 1) * PI / 2);
+    arc(rIn + (rOut - rIn) * ((a0 + a1) / 2) / Phi, -(a1 - a0) / D2R, { id: 'hoop', dy: .010 / nQ });
+  }
+  mark('peel');
+  // 6. the bell branch: a gentle curve, the flare at its end
+  arc((L - s) / Math.abs(bellBend * D2R), bellBend, { id: 'bell' });
+  mark('rim');
+  const out = { cmds, marks, rotS, X0, Y0, row: { y: yRow, rot }, rIn, rOut };
+  // the double horn's F side: from the thumb rotor up over the band, one clockwise turn with the F tuning slide dipping in
+  // at the bottom, and back to the rotor; its radius is solved for 0.93 m
+  if (double) {
+    const xT = rot[0][1], th0 = Math.atan2(yRow, xT), rT = Math.hypot(xT, yRow);
+    const fLoop = rF => {
+      const c = []; let x = xT, y = yRow, t = th0, len = 0;
+      const fs = (l, o = {}) => { c.push(S(l, o)); x += Math.cos(t) * l; y += Math.sin(t) * l; len += l; };
+      const fa = (r, dd, o = {}) => { const d = dd * D2R, sg = Math.sign(d), cx = x - sg * r * Math.sin(t), cy = y + sg * r * Math.cos(t);
+        t += d; x = cx + sg * r * Math.sin(t); y = cy - sg * r * Math.cos(t); c.push(A(Math.abs(d) * r, d, o)); len += Math.abs(d) * r; };
+      const fph = () => Math.atan2(y, x) / D2R, fcw = p => { let a = fph(); while (a < p) a += 360; fa(Math.hypot(x, y), -(a - p)); };
+      const rq = .010;
+      fs(rF - rq - rT, { dy: .040 }); fa(rq, -90);
+      fcw(-82); fa(.008, -90); fs(.030); fa(.009, 180); fs(.030); fa(.008, -90);          // F tuning slide
+      fcw(th0 / D2R + 9); fa(rq, -90); fs(Math.max(.001, Math.hypot(x, y) - rT), { dy: -.040 });
+      return { c, len };
+    };
+    let lo = .10, hi = .15;
+    for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (fLoop(m).len < DH.LF - DH.LB) lo = m; else hi = m; }
+    const F = fLoop((lo + hi) / 2);
+    out.fLoop = { cmds: F.c, L: F.len, X: xT, Y: yRow, th: th0 };
+  }
+  // mirrored top to bottom (every turn reversed): the photo's hand, rotor caps toward the camera; the drawing is its mirror
+  if (mirror) {
+    const flip = c => c.t === 'A' ? { ...c, ang: -c.ang } : c;
+    out.cmds = out.cmds.map(flip); out.Y0 = -out.Y0; out.row.y = -out.row.y;
+    for (const m of Object.values(out.marks)) { m.Y = -m.Y; m.th = -m.th; }
+    if (out.fLoop) { const f = out.fLoop; f.cmds = f.cmds.map(flip); f.Y = -f.Y; f.th = -f.th; }
+  }
+  out.my = mirror ? -1 : 1;
+  return out;
+}
+
 // ───────────────────────── the double horn in F/B♭ ─────────────────────────
-// The hoop of the series' horn: from the mouthpiece the leadpipe runs round the outside, turns in and rises over the wraps to
-// the rotors, U-turns down onto the innermost wrap, spirals outward and the bell grows out of the last wrap. Here the hoop is
-// the B♭ horn (2.77 m = 3.70 m ÷ 2^(5/12)); the F coil (0.93 m, two turns inside the hoop) is the rest of the F horn.
-// The thumb rotor sends the air through the F coil (up: F horn, 3.70 m) or past it (pressed: B♭ horn, 2.77 m).
-export const DH = { LB: 2.77, LF: 3.70, f1F: 43.65, f1B: 58.27, a: .06, Rl: .19, phi1: PI / 3, rt: .045, dy: .034, r0: .12, pitch: .028, W: 1.75,
-  dIn: .075, valves: .10, bellS: .20, bellK: .5 };
+// The B♭ side (2.77 m = 3.70 m ÷ 2^(5/12)) is the main path; the F side adds one wrap (0.93 m), switched by the thumb rotor.
+export const DH = { LB: 2.77, LF: 3.70, f1F: 43.65, f1B: 58.27 };
 export const ROTORS = [{ id: 1, semi: 2, i: 0 }, { id: 2, semi: 1, i: 1 }, { id: 3, semi: 3, i: 2 }];
+const uCmds = (L, R, sgn) => { const arc = PI * R, leg = (L - arc) / 2; return withSamples([S(leg), A(arc, sgn * PI), S(leg)], .003); };
 export function doubleHorn() {
-  const { LB: L, a, Rl, phi1, rt, dy, r0, pitch, W, dIn, valves, bellS, bellK } = DH;
-  const rho = (rt + r0) / 2, D = Rl - rt;
-  const head = [S(a), A(Rl * phi1, phi1, { id: 'lead' }), A(rt * PI / 2, PI / 2, { dy }), S(dIn), S(valves, { id: 'valves' }), S(D - dIn - valves), A(PI * rho, PI, { dy: -dy })];
-  const wraps = []; const nA = Math.round(W * 4);
-  for (let k = 0; k < nA; k++) { const r = r0 + pitch * (k + .5) / 4; wraps.push(A(r * PI / 2, PI / 2)); }
-  const rOut = r0 + pitch * W, la = L - sumLen(head) - sumLen(wraps) - bellS;
-  const sValves = a + Rl * phi1 + rt * PI / 2 + dIn;
+  const H = hornLayout({ L: DH.LB, double: true });
+  const xL = X => X - H.X0, zL = Y => -(Y - H.Y0);
   const ins = new Instrument({
-    name: 'double', ds: .007, M: 32, wall: .0012, yGround: -.155, dyeEdge: .012, wetW: .1,
+    name: 'double', ds: .007, M: 32, wall: .0012, yGround: -.165, dyeEdge: .012, wetW: .1,
     mp: { sr: .95, su: .95 },
-    makeCmds: () => [...head, ...wraps, A(la, la / rOut * bellK, { id: 'bell' }), S(bellS)].map(c => ({ ...c })),
-    boreFn: L => boreProfile({ L, r0: .0040, rb: .0058, leadLen: sValves, cone: .9, F: .52, R: .152 }),
+    makeCmds: () => H.cmds.map(c => ({ ...c })),
+    boreFn: L => boreProfile({ L, r0: .0040, rb: .0058, leadLen: H.marks.row0.s, cone: .9, F: .50, R: .1525 }),
     build(ins) {
       const ctrlMat = () => makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .002 });
       ins.rotors = [];
-      const RS = .008, LS = { 1: .14, 2: .10, 3: .18 };            // valve loops (drawn shorter than their real lengths)
-      const mkRotor = (id, s, loopLen) => {
+      // valve slides: U-loops hanging from the rotors into the hoop, in front of the inner loop (drawn shorter than real)
+      const LS = { 1: .24, 2: .15, 3: .27 }, RS = .0075, ySl = .012;
+      const mkRotor = (id, X, loopLen) => {
         const casing = ins.addExtra(new THREE.Mesh(cylinder(.0125, -.016, .016, 36), ctrlMat()));
         const arm = ins.addExtra(new THREE.Mesh(boxGeo(.026, .0035, .006), ctrlMat()));      // the stop arm: turns with the rotor
         const cap = ins.addExtra(new THREE.Mesh(cylinder(.0085, .016, .0195, 32), ctrlMat()));
         let loop = null, Lloop = 0;
         if (loopLen) {
-          const P = samplePath(loopCmds(loopLen, RS), 1, PI / 2);
+          const P = samplePath(uCmds(loopLen, RS, H.my), 1, -H.my * PI / 2);
           const lt = new Tube(P.s.length, 24);
-          lt.update(P, P.s.map(() => .005), P.s.map(() => .0011), 0);
+          lt.update(P, P.s.map(() => .0052), P.s.map(() => .0011), 0);
           loop = ins.addExtra(new THREE.Mesh(lt.geo, makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .004, wetW: .03 })));
+          loop.position.set(xL(X - RS), ySl, zL(H.row.y - H.my * .010));
           Lloop = P.L;
         }
-        const r = { id, s, casing, arm, cap, loop, Lloop, turn: 0 };
+        const r = { id, s: H.rotS[id], casing, arm, cap, loop, Lloop, turn: 0 };
         ins.rotors.push(r); return r;
       };
-      for (const v of ROTORS) mkRotor(v.id, sValves + .02 + v.i * .03, LS[v.id]);
-      ins.thumb = mkRotor('T', sValves - .028, 0);
-      // the F coil: one turn (0.93 m) lying over the hoop, 7 cm above it; joined to the thumb rotor by a short pipe
-      const RC = DH.LF - DH.LB, rc = RC / (2 * PI), cmds = withSamples(Array.from({ length: 4 }, () => A(rc * PI / 2, PI / 2)), .006);
-      const PC = samplePath(cmds, 1, 0);
+      for (const [id, X] of H.row.rot) { const r = mkRotor(id, X, LS[id] || 0); if (id === 'T') ins.thumb = r; }
+      // the F side: one more wrap, from the thumb rotor and back to it
+      const F = H.fLoop, PC = samplePath(withSamples(F.cmds.map(c => ({ ...c })), .006), 1, F.th);
       const ct = new Tube(PC.s.length, 24); ct.update(PC, PC.s.map(() => .0056), PC.s.map(() => .0011), 0);
       ins.fcoil = ins.addExtra(new THREE.Mesh(ct.geo, makeMat({ colA: PAL.neutral, colB: PAL.trans, edge: .006, wetW: .05 })));
-      ins.fcoilL = PC.L; ins.fcoilR = rc; ins.fcoilY = .07;
-      ins.fpipe = null;
+      ins.fcoil.position.set(xL(F.X), 0, zL(F.Y));
+      ins.fcoilL = PC.L;
+      // (kept for the film: a stub inside the thumb rotor's casing)
+      ins.fpipe = ins.addExtra(new THREE.Mesh(cylinder(.004, -.004, .004, 12), makeMat({ colA: PAL.neutral, colB: PAL.trans, edge: .004 })));
+      ins.fpipe.position.set(xL(F.X), 0, zL(F.Y));
+      ins.buildPipe = () => {};
       ins.onUpdate = () => {
         for (const r of ins.rotors) {
           const p = ins.at(r.s);
           r.casing.position.set(p.x, p.y, p.z); r.cap.position.set(p.x, p.y, p.z);
           r.arm.position.set(p.x, p.y + .0215, p.z); r.arm.rotation.set(0, p.th + PI / 2 * r.turn, 0);
-          if (r.loop) { r.loop.position.set(p.x + RS * Math.cos(p.th), p.y, p.z - RS * Math.sin(p.th)); r.loop.rotation.y = p.th; }
         }
-        // the hoop's centre: the mean of the first full turn of the wraps
-        const P = ins.P, s0 = sumLen(head), s1 = s0 + sumLen(wraps.slice(0, 4));
-        let cx = 0, cz = 0, n = 0; for (let i = 0; i < P.s.length; i++) if (P.s[i] >= s0 && P.s[i] < s1) { cx += P.x[i]; cz += P.z[i]; n++; }
-        cx /= n; cz /= n; ins.hoop = { cx, cz };
-        // the coil starts on the side nearest the thumb rotor: local start (0,0) heading +x, local centre (0, −rc)
-        const t = ins.at(ins.thumb.s), ang = Math.atan2(t.z - cz, t.x - cx), rc = ins.fcoilR;
-        const ry = PI / 2 - ang; ins.fcoil.rotation.set(0, ry, 0);
-        const lc = new THREE.Vector3(0, 0, -rc).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry);
-        ins.fcoil.position.set(cx - lc.x, ins.fcoilY, cz - lc.z);
-        const sx = cx + rc * Math.cos(ang), sz = cz + rc * Math.sin(ang);
-        ins.fstart = { x: sx, z: sz, rotor: t };
-      };
-      // the joining pipe: a short riser from the thumb rotor's cap up into the coil
-      ins.buildPipe = () => {
-        if (ins.fpipe) return;
-        const t = ins.fstart.rotor;
-        ins.fpipe = ins.addExtra(new THREE.Mesh(cylinder(.0048, t.y + .012, ins.fcoilY + .002, 20), makeMat({ colA: PAL.neutral, colB: PAL.trans, edge: .004 })));
-        ins.fpipe.position.set(ins.fstart.x, 0, ins.fstart.z);
       };
     },
   });
-  ins.sValves = sValves;
-  ins.update(1); ins.buildPipe();
+  ins.sValves = H.marks.row0.s; ins.layout = H;
   return ins;
 }
 

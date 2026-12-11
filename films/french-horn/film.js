@@ -57,16 +57,16 @@ const LIPL = new THREE.Mesh(lipG, makeMat({ colA: PAL.neutral, colB: PAL.energy,
 HU.inner.add(LIPU, LIPL); LIPU.visible = LIPL.visible = false;
 
 // the hands: one for the hand horn, one for the modern horn (the ending). A wrap holds the pose on the bell's axis.
-function handRig(ins) {
+function handRig(ins, inside = false) {
   const wrap = new THREE.Group(), h = hand(); wrap.add(h); ins.inner.add(wrap); wrap.visible = false;
-  return { wrap, h, ins };
+  return { wrap, h, ins, inside };
 }
-const HN = handRig(NH), HD = handRig(DB);
+const HN = handRig(NH), HD = handRig(DB, true);       // the modern horn's: turned over, onto the inside of the bell's curve
 // slide: 1 = in place (palm 7 cm inside the rim), 0 = 14 cm out; close: 0 open … 1 closed (tilted across the throat, a little deeper)
 function handPose(R, slide, close, accent) {
-  const { ins, wrap, h } = R, sR = ins.L - .02, a = ins.at(sR), r = ins.boreFn(ins.L)(ins.L - .06);
-  wrap.position.set(a.x, a.y, a.z); wrap.rotation.set(0, a.th, 0);
-  h.position.set(.24 * (1 - slide) - .015 * close, r * .05, r * (.5 - .3 * close) + .1 * (1 - slide));
+  const { ins, wrap, h, inside } = R, sR = ins.L - .02, a = ins.at(sR), r = ins.boreFn(ins.L)(ins.L - .06);
+  wrap.position.set(a.x, a.y, a.z); wrap.rotation.set(inside ? PI : 0, a.th, 0, 'YXZ');
+  h.position.set(.24 * (1 - slide) - .015 * close + (inside ? .03 : 0), r * .05, r * ((inside ? .3 : .5) - .3 * close) + .1 * (1 - slide));
   h.rotation.set(0, .05 + .2 * close, 0); h.scale.setScalar(.85);
   setDye(h.children[0], 99, lerpC(COL.ctrl, COL.accent, accent));
 }
@@ -108,6 +108,7 @@ const phaseBuzz = t => 2 * PI * BUZZN * HUNT.f1 / SLOW * (t - CUE.buzz);
 HU.place(0, 0); HU.group.updateMatrixWorld(true);
 const RIMH = HU.world(-HU.mpLen, 0, 0);
 const HUC = new THREE.Vector3(0, 0, 0);
+const DBC = new THREE.Vector3(0, 0, .04);                     // the modern horn's middle (it lies wide: hoop left, bell right)
 const HUO = HU.world(HU.coil.cx, 0, HU.coil.cz);              // the hunting horn's hoop centre
 const bellPt = (ins, back = .03) => { const a = ins.at(ins.L - back); return ins.world(a.x, a.y, a.z); };
 const BELLH = bellPt(HU);
@@ -135,11 +136,11 @@ const CAMS = [
     K(34.0, 24, 36, 1.35, .15, .06, .03), K(41.0, 24, 38, 1.33, .15, .06, .03), K(48.0, 26, 34, 1.42, .16, .06, .04),
   ],
   [ // shot 4: the modern horn lands; push in to the rotors
-    KR(48.0, 34, -4, 1.7, HUC, .34), K(51.0, 46, 6, 1.6, .17, .03, .04),
+    KR(48.0, 34, -4, 1.8, HUC, .22), K(51.0, 46, 6, 1.6, .13, .03, .04),
     K(53.6, 55, 18, 1.55, .155, .03, -.02), K(64.0, 55, 22, 1.55, .155, .03, -.02),
   ],
   [ // shot 5: the whole horn, slow orbit; the thumb rotor and the F coil
-    KR(64.0, 38, -14, 1.55, HUC, .34), KR(79.2, 36, 6, 1.5, HUC, .34),
+    KR(64.0, 40, -14, 1.9, DBC, .27), KR(79.2, 38, 6, 1.85, DBC, .27),
   ],
   [ // shot 6: overhead, the three horns to one scale; rise
     K(79.2, 78, 0, 3.6, .06, 0, END.z + .16), K(85.6, 79, 0, 3.65, .06, 0, END.z + .17), K(90.5, 80, 0, 3.7, .06, 0, END.z + .18),
