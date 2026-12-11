@@ -1,0 +1,124 @@
+[
+ {
+  "id": "v01",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Unwind a trumpet, and this is all it is: one and a half metres of brass tube.",
+  "sub": "Unwind a trumpet, and this is all it is: 1.5 metres of brass tube.",
+  "asr": "Unwind a trumpet, and this is all it is: one and a half meters of brass tube."
+ },
+ {
+  "id": "v02",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Every note starts at one end, with the player's lips.",
+  "sub": "Every note starts at one end, with the player's lips."
+ },
+ {
+  "id": "v03",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Pressed into a metal cup, they buzz: open and shut, two hundred and thirty-three times a second.",
+  "sub": "Pressed into a metal cup, they buzz: open and shut, 233 times a second."
+ },
+ {
+  "id": "v04",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "On its own, that's just a raspberry.",
+  "sub": "On its own, that's just a raspberry."
+ },
+ {
+  "id": "v05",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "The tube turns it into a note.",
+  "sub": "The tube turns it into a note."
+ },
+ {
+  "id": "v06",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "The air inside rings only at certain pitches, and the lips lock onto one of them.",
+  "sub": "The air inside rings only at certain pitches, and the lips lock onto one of them."
+ },
+ {
+  "id": "v07",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Buzz tighter, and the air jumps up to the next one.",
+  "sub": "Buzz tighter, and the air jumps up to the next one."
+ },
+ {
+  "id": "v08",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "But one tube gives one ladder, with gaps between the rungs.",
+  "sub": "But one tube gives one ladder, with gaps between the rungs."
+ },
+ {
+  "id": "v09",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Valves fill the gaps. Press one, and the air takes a detour through an extra loop.",
+  "sub": "Valves fill the gaps. Press one, and the air takes a detour through an extra loop."
+ },
+ {
+  "id": "v10",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Six percent more tube: one semitone lower.",
+  "sub": "6 % more tube: one semitone lower.",
+  "asr": "6% more tube, 1 semitone lower."
+ },
+ {
+  "id": "v11",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Three valves give seven lengths, a semitone apart.",
+  "sub": "Three valves give seven lengths, a semitone apart."
+ },
+ {
+  "id": "v12",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "A trombone takes the same seven steps with a slide.",
+  "sub": "A trombone takes the same seven steps with a slide."
+ },
+ {
+  "id": "v13",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "And the rest of the family? Longer tubes.",
+  "sub": "And the rest of the family? Longer tubes."
+ },
+ {
+  "id": "v14",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Double the length, and you get the trombone, one octave lower.",
+  "sub": "Double the length, and you get the trombone, one octave lower."
+ },
+ {
+  "id": "v15",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Three point seven metres, coiled, for the horn.",
+  "sub": "3.7 metres, coiled, for the horn.",
+  "asr": "3.7 meters, coiled for the horn."
+ },
+ {
+  "id": "v16",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Five and a half for the tuba.",
+  "sub": "5.5 for the tuba."
+ },
+ {
+  "id": "v17",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Four instruments, one idea: a buzz, a tube, and a way to make it longer.",
+  "sub": "Four instruments, one idea: a buzz, a tube, and a way to make it longer."
+ }
+]

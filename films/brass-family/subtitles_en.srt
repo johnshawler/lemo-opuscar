@@ -1,0 +1,67 @@
+1
+00:00:00,400 --> 00:00:05,513
+Unwind a trumpet, and this is all it is: 1.5 metres of brass tube.
+
+2
+00:00:07,600 --> 00:00:12,033
+Every note starts at one end, with the player's lips.
+
+3
+00:00:12,800 --> 00:00:18,914
+Pressed into a metal cup, they buzz: open and shut, 233 times a second.
+
+4
+00:00:19,100 --> 00:00:21,750
+On its own, that's just a raspberry.
+
+5
+00:00:21,900 --> 00:00:24,250
+The tube turns it into a note.
+
+6
+00:00:24,400 --> 00:00:29,650
+The air inside rings only at certain pitches, and the lips lock onto one of them.
+
+7
+00:00:29,800 --> 00:00:34,033
+Buzz tighter, and the air jumps up to the next one.
+
+8
+00:00:36,200 --> 00:00:40,850
+But one tube gives one ladder, with gaps between the rungs.
+
+9
+00:00:41,000 --> 00:00:46,450
+Valves fill the gaps. Press one, and the air takes a detour through an extra loop.
+
+10
+00:00:46,600 --> 00:00:50,025
+6 % more tube: one semitone lower.
+
+11
+00:00:50,200 --> 00:00:54,567
+Three valves give seven lengths, a semitone apart.
+
+12
+00:00:56,600 --> 00:01:00,900
+A trombone takes the same seven steps with a slide.
+
+13
+00:01:05,000 --> 00:01:08,050
+And the rest of the family? Longer tubes.
+
+14
+00:01:08,200 --> 00:01:12,250
+Double the length, and you get the trombone, one octave lower.
+
+15
+00:01:12,400 --> 00:01:15,650
+3.7 metres, coiled, for the horn.
+
+16
+00:01:15,800 --> 00:01:18,233
+5.5 for the tuba.
+
+17
+00:01:18,600 --> 00:01:23,967
+Four instruments, one idea: a buzz, a tube, and a way to make it longer.
