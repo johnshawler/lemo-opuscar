@@ -275,29 +275,50 @@ export function tubaF() {
   return ins;
 }
 
-// Today's tuba in B♭: 5.5 m. Mouthpiece and leadpipe at the top left; the valve block runs across the instrument, in front
-// of the wraps; four pistons stand parallel to the bell branch, buttons up (top action). From the block the tube drops
-// into a spiral of four bows of growing radius, then the big bottom bow, and the bell branch rises on the right to a
-// 44 cm bell. About 1.05 m tall.
-export function tubaB() {
-  const L = TUBA.L, nv = 4, sp = .046, lift = .09;
-  const vw = .03 + nv * sp;
-  const head = [S(.03, { id: 'lead0' }), S(.40, { id: 'lead' }), A(PI / 2 * .04, PI / 2), S(.03), S(vw, { id: 'valves' }), S(.03),
-    A(PI / 2 * .04, -PI / 2, { dy: -lift })];
-  const sV = sumLen(head.slice(0, 4));
-  const radii = [.07, .10, .13, .16], leg = .40, bowR = .22;
-  const wraps = [S(.20, { id: 'drop' })]; radii.forEach(r => { wraps.push(A(PI * r, PI)); wraps.push(S(leg)); });
-  const fixed = [...head, ...wraps, A(PI * bowR, PI, { id: 'bow' })];
+// The B♭ tuba's path, after a labelled photo of a Yamaha-style upright four-valve tuba (bell up at the right, mouthpiece
+// pointing right at mid-height, four top-action pistons in a row above the wraps, their slides hanging down). Seen with the
+// instrument's group turned half a turn (rotation.y = π): heading 0 runs to the left of the picture, a + turn is
+// counter-clockwise on screen. From the receiver the mouthpipe runs left in front of the bell branch into valves 1 → 4,
+// then steps back behind them and the tube winds outward in a spiral of two and a half laps: down the inner left, round
+// a small bottom bow, up beside the bell, over the inner top bow, down the left, round the middle bottom bow, up beside
+// the bell again, over the outer top bow, down the outer left, and round the big bottom bow into the bell branch, which
+// rises on the right to a 44 cm bell. About 0.9 m tall; picture x of each branch in the comments.
+function tubaLayout(L) {
+  const sp = .045, lift = .09, r1 = .03;
+  const vw = .03 + 4 * sp;
+  const lead = .2985;                                   // receiver (x +.25) → valve block (x −.05)
+  const xV1 = .25 - lead - .015 - sp / 2;               // first piston
+  const xA = xV1 - 3 * sp - .015 - sp / 2 - r1;         // inner left (down)
+  const xIR = -.05, xIL = xA - .037, xOR = xIR + .044, xOL = xIL - .051, xB = xOR + .065;
+  const t = -.20, b = .15;                              // tops and bottoms of the straight branches (picture z, down +)
+  const R1 = (xIR - xA) / 2, R2 = (xIR - xIL) / 2, R3 = (xOR - xIL) / 2, R4 = (xOR - xOL) / 2, R5 = (xB - xOL) / 2;
+  const head = [S(.02, { id: 'lead0' }), S(lead - .02, { id: 'lead' }), S(vw, { id: 'valves' }), A(PI / 2 * r1, PI / 2, { dy: -lift })];
+  const sV = .02 + (lead - .02);
+  const body = [
+    S(b + .04, { id: 'in1' }), A(PI * R1, PI),                     // down the inner left, the small bottom bow
+    S(b - t, { id: 'in2' }), A(PI * R2, PI, { id: 'top1' }),       // up beside the bell, the inner top bow
+    S(b + .02 - t, { id: 'mid1' }), A(PI * R3, PI),                // down the left, the middle bottom bow
+    S(b + .025 - t, { id: 'mid2' }), A(PI * R4, PI, { id: 'top2' }), // up beside the bell again, the outer top bow
+    S(b + .035 - t, { id: 'out1' }), A(PI * R5, PI, { id: 'bow' }),   // down the outer left, the big bottom bow
+  ];
+  const fixed = [...head, ...body];
   const rest = L - sumLen(fixed);
+  return { fixed, rest, sV, sp, lift, xB };
+}
+
+export function tubaB() {
+  const L = TUBA.L, { fixed, rest, sV, sp, lift } = tubaLayout(L);
   const ins = new Instrument({
     name: 'tuba', ds: .008, M: 36, wall: .0014, yGround: -lift - .225, dyeEdge: .015, wetW: .12, mp: { sr: 1.9, su: 1.05 },
     makeCmds: () => [...fixed.map(c => ({ ...c })), S(rest, { id: 'bell' })],
-    boreFn: L => boreProfile({ L, r0: .0085, rb: .0095, leadLen: .45, cone: 3.6, F: .62, R: TUBA.R, gamma: .8 }),
+    // the bore widens slowly through the wraps (1.9 cm at the valves, 5.7 cm in the bottom bow) and flares in the last 0.95 m
+    boreFn: L => boreProfile({ L, r0: .0085, rb: .0095, leadLen: .45, cone: 2.0, F: .95, R: TUBA.R, gamma: .8 }),
     build(ins) {
       const at = [0, 1, 2, 3].map(i => sV + .015 + sp / 2 + i * sp);
-      // local −x is the bell's direction (up on screen once the tuba stands)
-      addValves(ins, { L, semis: [1, 2, 3, 4].map(i => VALVES[i]), at, rc: .017, hc: .092, axis: new THREE.Vector3(-1, 0, 0),
-        loopTh: () => 0, loopY: () => 0 });
+      // local +z is up the picture once the group is turned (the bell's direction): the pistons point that way, the valve
+      // slides hang down (heading π/2), in front of the wraps
+      addValves(ins, { L, semis: [1, 2, 3, 4].map(i => VALVES[i]), at, rc: .017, hc: .13, axis: new THREE.Vector3(0, 0, 1),
+        loopTh: () => PI / 2, loopY: () => 0, loopR: .012 });
     },
   });
   ins.sValves = sV;

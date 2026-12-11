@@ -45,7 +45,7 @@ const SE = serpent(), OP = ophicleide(), TF = tubaF(), TB = tubaB();
 SE.tag = 'SE'; OP.tag = 'OP'; TF.tag = 'TF'; TB.tag = 'TB';
 for (const i of [SE, OP, TF, TB]) scene.add(i.group);
 TF.group.rotation.y = PI / 2;                                  // the tubas stand bell up (on screen)
-TB.group.rotation.y = -PI / 2;
+TB.group.rotation.y = PI;                  // the B♭ tuba stands as in its photo: bell up at the right, mouthpiece pointing right
 const END = { z: .0, se: -.98, sez: -.07, op: -.2, tb: .78 };           // the ending: three basses in a row (overhead)
 function shadowA(ins, y, a = 1) { ins.ribMesh.material.uniforms.a.value = .16 * a * (1 - clamp(y / .35)); }
 const setDye = (m, front, colB, back = 0) => { const u = m.material.uniforms; u.front.value = front; if (colB) u.colB.value.copy(colB); u.back.value = back; };
@@ -536,7 +536,7 @@ function overlay(t, st) {
   // shot 5: today's tuba
   if (t >= 58.8 && t < 63.6) label('tb', t, 59.0, 63.2, ptW(TB, TB.L * .8, .03), [180, 230], 'Tuba in B♭', 'today · 5.5 m of tube', PAL.trans);
   if (t >= CUE.bore - .2 && t < 66.2) label('bore', t, CUE.bore, 65.8, ptW(TB, TB.L - .28, .0), [760, 860], 'Wide bore', '2 cm at the valves, 44 cm at the bell', PAL.trans);
-  if (t >= CUE.v4 - .2 && t < 80.3) { const v = TB.valves[3], a = TB.at(v.s); label('v4', t, CUE.v4, 79.9, TB.world(a.x - .07, a.y + .02, a.z), [760, 860], 'Fourth valve', 'five steps down', v.press > .5 ? PAL.accent : PAL.ctrl); }
+  if (t >= CUE.v4 - .2 && t < 80.3) { const v = TB.valves[3], a = TB.at(v.s); label('v4', t, CUE.v4, 79.9, TB.world(a.x, a.y + .02, a.z + .085), [760, 860], 'Fourth valve', 'five steps down', v.press > .5 ? PAL.accent : PAL.ctrl); }
   // ending
   endCaps(t);
   titleBlock(t);

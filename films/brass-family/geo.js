@@ -23,6 +23,41 @@ export function samplePath(cmds, ks = 1, th0 = 0) {
   return { s, x, y, z, th, L: S };
 }
 
+// Rodrigues: v turned by angle a about the unit axis (ax, ay, az)
+export function turn(vx, vy, vz, ax, ay, az, a) {
+  const c = Math.cos(a), sn = Math.sin(a), d = (ax * vx + ay * vy + az * vz) * (1 - c);
+  return [vx * c + (ay * vz - az * vy) * sn + ax * d, vy * c + (az * vx - ax * vz) * sn + ay * d, vz * c + (ax * vy - ay * vx) * sn + az * d];
+}
+// a path sample's frame: tangent, lateral (in the path's plane) and up, turned by the sample's tilt if it has one
+function frame(P, i) {
+  const th = P.th[i], tx = Math.cos(th), tz = -Math.sin(th);
+  const f = [tx, 0, tz, -tz, 0, tx, 0, 1, 0];
+  const T = P.tilt; if (!T || !T.a[i]) return f;
+  const a = T.a[i];
+  return [...turn(f[0], f[1], f[2], T.ax, 0, T.az, a), ...turn(f[3], f[4], f[5], T.ax, 0, T.az, a), ...turn(0, 1, 0, T.ax, 0, T.az, a)];
+}
+// Tilt the path from arc length s0 on by angle `ang` about the axis through the path at s0, along its heading there (a + turn
+// is counter-clockwise looking down the heading). The turn eases in over `ramp` before s0, where the path must run straight
+// along that axis: there only the rings roll, the centreline stays put. Returns the turn, for parts that ride on the tilted end.
+export function tiltPath(P, s0, ang, ramp = .03) {
+  P.tilt = null;
+  if (!ang) return null;
+  let i = 0; while (i < P.s.length - 2 && P.s[i + 1] < s0) i++;
+  const u = (s0 - P.s[i]) / Math.max(1e-9, P.s[i + 1] - P.s[i]);
+  const jx = P.x[i] + (P.x[i + 1] - P.x[i]) * u, jy = P.y[i] + (P.y[i + 1] - P.y[i]) * u, jz = P.z[i] + (P.z[i + 1] - P.z[i]) * u;
+  const th = P.th[i] + (P.th[i + 1] - P.th[i]) * u, ax = Math.cos(th), az = -Math.sin(th);
+  const A = new Float32Array(P.s.length);
+  for (let k = 0; k < P.s.length; k++) {
+    const v = Math.min(1, Math.max(0, (P.s[k] - (s0 - ramp)) / ramp)), a = ang * v * v * (3 - 2 * v);
+    A[k] = a; if (!a) continue;
+    const r = turn(P.x[k] - jx, P.y[k] - jy, P.z[k] - jz, ax, 0, az, a);
+    P.x[k] = jx + r[0]; P.y[k] = jy + r[1]; P.z[k] = jz + r[2];
+  }
+  P.tilt = { ax, az, a: A };
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(ax, 0, az), ang);
+  return { jx, jy, jz, ax, az, ang, q, pt: (x, y, z) => { const r = turn(x - jx, y - jy, z - jz, ax, 0, az, ang); return [jx + r[0], jy + r[1], jz + r[2]]; } };
+}
+
 // sample counts per command from a nominal step (fixed once, so the mesh topology never changes while lengths vary)
 export function withSamples(cmds, ds, lenFor = c => c.len) {
   for (const c of cmds) c.n = Math.max(c.t === 'A' ? 6 : 1, Math.ceil(lenFor(c) / ds));
@@ -74,31 +109,30 @@ export class Tube {
       cen[v * 3] = cx; cen[v * 3 + 1] = cy; cen[v * 3 + 2] = cz; aS[v] = s; aIn[v] = inn;
     };
     for (let i = 0; i < n; i++) {
-      const th = P.th[i], tx = Math.cos(th), tz = -Math.sin(th);
-      const nx = -tz, nz = tx;                      // lateral, in the plane
+      const [tx, ty, tz, nx, ny, nz, ux, uy, uz] = frame(P, i);   // tangent, lateral (in the plane), up
       const i0 = Math.max(0, i - 1), i1 = Math.min(n - 1, i + 1);
       const dsd = (P.s[i1] - P.s[i0]) || 1e-6;
       const drO = (rOut[i1] - rOut[i0]) / dsd, ri = rOut[i] - wall[i], drI = ((rOut[i1] - wall[i1]) - (rOut[i0] - wall[i0])) / dsd;
       const cx = P.x[i], cy = P.y[i], cz = P.z[i], s = P.s[i] + sOff;
       for (let j = 0; j < M; j++) {
         const ph = j / M * TAU, c = Math.cos(ph), sn = Math.sin(ph);
-        const rx = c * nx, ry = sn, rz = c * nz;
+        const rx = c * nx + sn * ux, ry = c * ny + sn * uy, rz = c * nz + sn * uz;
         // outer: normal = radial − dr/ds · tangent
-        let ox = rx - drO * tx, oy = ry, oz = rz - drO * tz, l = Math.hypot(ox, oy, oz);
+        let ox = rx - drO * tx, oy = ry - drO * ty, oz = rz - drO * tz, l = Math.hypot(ox, oy, oz);
         put(i * M + j, cx + rx * rOut[i], cy + ry * rOut[i], cz + rz * rOut[i], ox / l, oy / l, oz / l, cx, cy, cz, s, 0);
-        let ix = -rx + drI * tx, iy = -ry, iz = -rz + drI * tz; l = Math.hypot(ix, iy, iz);
+        let ix = -rx + drI * tx, iy = -ry + drI * ty, iz = -rz + drI * tz; l = Math.hypot(ix, iy, iz);
         put((n + i) * M + j, cx + rx * ri, cy + ry * ri, cz + rz * ri, ix / l, iy / l, iz / l, cx, cy, cz, s, 1);
       }
     }
     if (this.caps) {
       const base = n * M * 2;
       for (let e = 0; e < 2; e++) {
-        const i = e === 0 ? 0 : n - 1, th = P.th[i], tx = Math.cos(th), tz = -Math.sin(th), sg = e === 0 ? -1 : 1;
-        const nx = -tz, nz = tx, cx = P.x[i], cy = P.y[i], cz = P.z[i], ri = rOut[i] - wall[i];
+        const i = e === 0 ? 0 : n - 1, sg = e === 0 ? -1 : 1;
+        const [tx, ty, tz, nx, ny, nz, ux, uy, uz] = frame(P, i), cx = P.x[i], cy = P.y[i], cz = P.z[i], ri = rOut[i] - wall[i];
         for (let j = 0; j < M; j++) {
-          const ph = j / M * TAU, c = Math.cos(ph), sn = Math.sin(ph), rx = c * nx, ry = sn, rz = c * nz;
-          put(base + e * 2 * M + j, cx + rx * rOut[i], cy + ry * rOut[i], cz + rz * rOut[i], sg * tx, 0, sg * tz, cx, cy, cz, P.s[i] + sOff, .5);
-          put(base + e * 2 * M + M + j, cx + rx * ri, cy + ry * ri, cz + rz * ri, sg * tx, 0, sg * tz, cx, cy, cz, P.s[i] + sOff, .5);
+          const ph = j / M * TAU, c = Math.cos(ph), sn = Math.sin(ph), rx = c * nx + sn * ux, ry = c * ny + sn * uy, rz = c * nz + sn * uz;
+          put(base + e * 2 * M + j, cx + rx * rOut[i], cy + ry * rOut[i], cz + rz * rOut[i], sg * tx, sg * ty, sg * tz, cx, cy, cz, P.s[i] + sOff, .5);
+          put(base + e * 2 * M + M + j, cx + rx * ri, cy + ry * ri, cz + rz * ri, sg * tx, sg * ty, sg * tz, cx, cy, cz, P.s[i] + sOff, .5);
         }
       }
     }
@@ -121,7 +155,7 @@ export class Ribbon {
   }
   update(P, width, yG, off = [0, 0]) {
     for (let i = 0; i < this.n; i++) {
-      const th = P.th[i], nx = Math.sin(th), nz = Math.cos(th), w = width[i];
+      const f = frame(P, i), h = Math.hypot(f[0], f[2]) || 1, nx = -f[2] / h, nz = f[0] / h, w = width[i];   // across the tube's footprint
       for (let e = 0; e < 2; e++) {
         const sg = e ? 1 : -1, v = i * 2 + e;
         this.pos[v * 3] = P.x[i] + nx * w * sg + off[0]; this.pos[v * 3 + 1] = yG; this.pos[v * 3 + 2] = P.z[i] + nz * w * sg + off[1];

@@ -2,7 +2,7 @@
 // whose bell and bore morph from the sackbut's to today's, and the 1839 F attachment (rotor, thumb trigger, 0.90 m loop).
 // Each main path is exactly its instrument's length at slide position 1; layouts are simplified and planar.
 import * as THREE from 'three';
-import { samplePath, withSamples, Tube, Ribbon, lathe, cylinder, ellipsoid, boreProfile } from './geo.js';
+import { samplePath, withSamples, Tube, Ribbon, lathe, cylinder, ellipsoid, boreProfile, tiltPath } from './geo.js';
 import { makeMat, shadowMat } from './mat.js';
 
 export const PAL = {
@@ -77,6 +77,7 @@ class Instrument {
     if (params) { Object.assign(this.params, params); const c = this.makeCmds(this.params); c.forEach((x, i) => { x.n = this.cmds[i].n; }); this.cmds = c; }
     this.ws = w;
     const P = samplePath(this.cmds, this.ks(w));
+    this.tq = this.tilt ? tiltPath(P, ...this.tilt(this, w)) : null;   // a part of the path turned out of the plane (trombone bell section)
     this.P = P; this.L = P.L;
     const bore = this.boreFn(P.L);
     const rO = [], wl = [];
@@ -99,6 +100,8 @@ class Instrument {
     const u = (s - P.s[i]) / Math.max(1e-9, P.s[i + 1] - P.s[i]);
     return { x: P.x[i] + (P.x[i + 1] - P.x[i]) * u, y: P.y[i] + (P.y[i + 1] - P.y[i]) * u, z: P.z[i] + (P.z[i + 1] - P.z[i]) * u, th: P.th[i] + (P.th[i + 1] - P.th[i]) * u };
   }
+  // a local point on the bell section, as tilted (unchanged when nothing is tilted)
+  tp(x, y, z) { return this.tq ? this.tq.pt(x, y, z) : [x, y, z]; }
   // place: keep the bbox centre at world point c (blend between poses is done by the caller)
   place(cx, cz, y = 0) { this.inner.position.set(-this.bbox.cx, 0, -this.bbox.cz); this.group.position.set(cx, y, cz); }
   // local point → world
@@ -139,6 +142,16 @@ export const boreAt = m => 2 * lerp(BORE.old.rb, BORE.now.rb, m);          // bo
 // runs back past the player's head to the bell bow (the main tuning slide), which turns on toward −z, and the bell tube
 // runs forward on the far side, its rim level with about 4th position. Slide travel d moves only the crook: the bell
 // section stays put. Sackbuts have no gooseneck (rx = goose = 0): the slide joins the bell section in a straight line.
+// The bell section joins the slide at the slide receiver, turned 45° out of the slide's plane about the slide leg's axis (the
+// player sets this angle when assembling the two halves): the bell side lifts toward +y.
+export const BELL_TILT = 45 * PI / 180;
+const jointS = cmds => { let s = 0; for (const c of cmds) { s += c.len; if (c.id === 'slideOut') return s; } return s; };
+const Q0 = new THREE.Quaternion(), QY = new THREE.Quaternion(), YAX = new THREE.Vector3(0, 1, 0);
+// set a bell-section part from its untilted local place (and turn)
+function onBell(ins, m, x, y, z, q = Q0) {
+  m.position.set(...ins.tp(x, y, z)); m.quaternion.copy(q);
+  if (ins.tq) m.quaternion.premultiply(ins.tq.q);
+}
 export function slideTrombone(o) {
   const { name, L, sl = .76, Rc = .034, Rb = .052, rx = .10, goose = .035, back = -.30, m0 = 1, sackbut = false, valve = false, tuning = false, ds = .006 } = o;
   const al = 55 * PI / 180, rg = goose ? goose / (2 * (1 - Math.cos(al))) : 0, gx = 2 * rg * Math.sin(al);
@@ -151,6 +164,7 @@ export function slideTrombone(o) {
   const ins = new Instrument({
     name, ds, M: 32, wall: sackbut ? .0011 : .0013, yGround: o.yGround ?? -.108, dyeEdge: .01, wetW: .08,
     mp: o.mp || { sr: 1.32, su: 1.28 }, params0: { d: 0, m: m0 },
+    tilt: ins => [jointS(ins.cmds), -BELL_TILT * (o.tilt ?? 1)],
     makeCmds: p => [S(sl + p.d, { id: 'slideIn' }), A(PI * Rc, PI, { id: 'crook' }), S(sl - rx + p.d, { id: 'slideOut' }),
       ...(goose ? [A(rg * al, -al, { id: 'goose' }), A(rg * al, al, { id: 'goose' })] : []),
       S(gap, { id: 'neck' }), A(PI * Rb, -PI, { id: 'tbow' }), S(rest, { id: 'bell' })],
@@ -236,20 +250,23 @@ export function slideTrombone(o) {
         ins.sleeves[1].position.set(b.x, b.y, b.z);
         ins.stayIn.position.set(xo - .012, 0, -Rc);
         ins.stayOut.position.set(xo + .02 + d, 0, -Rc);
-        ins.brace.position.set(back + Rb + .10, 0, zN - Rb);
-        ins.brace2.position.set(xN - .02, 0, zN - Rb);
-        if (ins.tsBrace) { ins.tsBrace.position.set(back + Rb + .035, 0, zN - Rb); ins.cw.position.set(back + Rb + .035, 0, zN - Rb); }
+        onBell(ins, ins.brace, back + Rb + .10, 0, zN - Rb);
+        onBell(ins, ins.brace2, xN - .02, 0, zN - Rb);
+        if (ins.tsBrace) { onBell(ins, ins.tsBrace, back + Rb + .035, 0, zN - Rb); onBell(ins, ins.cw, back + Rb + .035, 0, zN - Rb); }
         if (ins.wkey) {
           const c = ins.at(sl + d + PI * Rc / 2);
           ins.bump.position.set(c.x + .006, c.y, c.z); ins.wkey.position.set(c.x - .028, c.y + .010, c.z - .008);
         }
         for (const m of [...ins.sleeves, ins.stayIn, ins.stayOut, ...ins.bellParts, ...(ins.slideParts || [])]) m.visible = sw;
         for (const mt of [ins.mat, ins.mat2, ins.mat3]) mt.uniforms.rangeR.value.set(sl + d - .002, sl + d + PI * Rc + .002);
-        if (ins.garland) { const e = ins.at(ins.L - .040); ins.garland.position.set(e.x, e.y, e.z); ins.garland.rotation.y = e.th; }
+        if (ins.garland) {
+          const e = ins.at(ins.L - .040); ins.garland.position.set(e.x, e.y, e.z);
+          ins.garland.quaternion.setFromAxisAngle(YAX, e.th); if (ins.tq) ins.garland.quaternion.premultiply(ins.tq.q);
+        }
         if (ins.loop) {
-          ins.rotor.position.set(ins.valveX, 0, ins.valveZ);
-          ins.loop.position.set(ins.valveX - .012, 0, ins.valveZ);
-          ins.trigger.position.set(ins.valveX, .019, ins.valveZ + .006);
+          onBell(ins, ins.rotor, ins.valveX, 0, ins.valveZ);
+          onBell(ins, ins.loop, ins.valveX - .012, 0, ins.valveZ);
+          onBell(ins, ins.trigger, ins.valveX, .019, ins.valveZ + .006);
         }
       };
       ins.sBellSec = sBellSec;

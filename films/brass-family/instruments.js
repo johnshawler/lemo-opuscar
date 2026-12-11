@@ -1,7 +1,7 @@
 // The four instruments, built from published tube lengths (trumpet 1.48 m, tenor trombone 2.70 m, horn in F 3.70 m,
 // B♭ tuba 5.50 m). Each main path is exactly its instrument's length; wrap layouts are simplified and planar.
 import * as THREE from 'three';
-import { samplePath, withSamples, Tube, Ribbon, lathe, cylinder, ellipsoid, boreProfile } from './geo.js';
+import { samplePath, withSamples, Tube, Ribbon, lathe, cylinder, ellipsoid, boreProfile, tiltPath } from './geo.js';
 import { makeMat, shadowMat } from './mat.js';
 
 export const PAL = {
@@ -76,6 +76,7 @@ class Instrument {
     if (params) { Object.assign(this.params, params); const c = this.makeCmds(this.params); c.forEach((x, i) => { x.n = this.cmds[i].n; }); this.cmds = c; }
     this.ws = w;
     const P = samplePath(this.cmds, this.ks(w));
+    this.tq = this.tilt ? tiltPath(P, ...this.tilt(this, w)) : null;   // a part of the path turned out of the plane (trombone bell section)
     this.P = P; this.L = P.L;
     const bore = this.boreFn(P.L);
     const rO = [], wl = [];
@@ -99,6 +100,8 @@ class Instrument {
     const u = (s - P.s[i]) / Math.max(1e-9, P.s[i + 1] - P.s[i]);
     return { x: P.x[i] + (P.x[i + 1] - P.x[i]) * u, y: P.y[i] + (P.y[i + 1] - P.y[i]) * u, z: P.z[i] + (P.z[i + 1] - P.z[i]) * u, th: P.th[i] + (P.th[i + 1] - P.th[i]) * u };
   }
+  // a local point on the bell section, as tilted (unchanged when nothing is tilted)
+  tp(x, y, z) { return this.tq ? this.tq.pt(x, y, z) : [x, y, z]; }
   // place: keep the bbox centre at world point c (blend between poses is done by the caller)
   place(cx, cz, y = 0) { this.inner.position.set(-this.bbox.cx, 0, -this.bbox.cz); this.group.position.set(cx, y, cz); }
   // local point → world
@@ -241,6 +244,10 @@ export function trumpet() {
 // its brace and counterweight), and the bell tube runs forward on the far side, its rim level with about 4th position.
 // Slide travel for position n follows the acoustic length (2.97 m for 2.70 m of tube): 7th position 61.5 cm out.
 export const TB = { L: 2.70, LA: 2.97, sl: .76, Rc: .034, pos: n => TB.LA * (Math.pow(2, (n - 1) / 12) - 1) / 2 };
+// The bell section joins the slide at the slide receiver, turned 45° out of the slide's plane about the slide leg's axis (the
+// player sets this angle when assembling the two halves): the bell side lifts toward +y. It folds flat before the tube unwinds.
+export const BELL_TILT = 45 * PI / 180;
+const jointS = cmds => { let s = 0; for (const c of cmds) { s += c.len; if (c.id === 'slideOut') return s; } return s; };
 export function trombone() {
   const { sl, Rc } = TB, Rb = .052, rx = .10, goose = .035, back = -.30;
   const al = 55 * PI / 180, rg = goose / (2 * (1 - Math.cos(al))), gx = 2 * rg * Math.sin(al);
@@ -249,6 +256,7 @@ export function trombone() {
   const ins = new Instrument({
     name: 'trombone', ds: .006, M: 32, wall: .0013, yGround: -.108, dyeEdge: .01, wetW: .08,
     mp: { sr: 1.32, su: 1.28 }, params0: { d: 0 },
+    tilt: (ins, w) => { const u = Math.min(1, Math.max(0, (w - .8) / .2)); return [jointS(ins.cmds), -BELL_TILT * u * u * (3 - 2 * u)]; },
     makeCmds: p => [S(sl + p.d, { id: 'slideIn' }), A(PI * Rc, PI, { id: 'crook' }), S(sl - rx + p.d, { id: 'slideOut' }),
       A(rg * al, -al, { id: 'goose' }), A(rg * al, al, { id: 'goose' }), S(gap, { id: 'neck' }), A(PI * Rb, -PI, { id: 'tbow' }), S(rest, { id: 'bell' })],
     lenMax: c => c.id === 'slideIn' || c.id === 'slideOut' ? c.len + .64 : c.len,
@@ -279,8 +287,9 @@ export function trombone() {
         ins.stayIn.position.set(xo - .012, 0, -Rc);
         ins.stayOut.position.set(xo + .02 + d, 0, -Rc);
         const [br1, br2, ts, cw] = ins.bellParts;
-        br1.position.set(back + Rb + .10, 0, zN - Rb); br2.position.set(xN - .02, 0, zN - Rb);
-        ts.position.set(back + Rb + .035, 0, zN - Rb); cw.position.set(back + Rb + .035, 0, zN - Rb);
+        const onBell = (m, x, y, z) => { m.position.set(...ins.tp(x, y, z)); if (ins.tq) m.quaternion.copy(ins.tq.q); else m.quaternion.identity(); };
+        onBell(br1, back + Rb + .10, 0, zN - Rb); onBell(br2, xN - .02, 0, zN - Rb);
+        onBell(ts, back + Rb + .035, 0, zN - Rb); onBell(cw, back + Rb + .035, 0, zN - Rb);
         const show = ins.ws > .999;
         for (const m of [...ins.sleeves, ins.stayIn, ins.stayOut, ...ins.bellParts]) m.visible = show;
         ins.mat.uniforms.rangeR.value.set(sl + d - .002, sl + d + PI * Rc + .002);
@@ -397,31 +406,52 @@ export function horn() {
 }
 
 // ───────────────────────── B♭ tuba ─────────────────────────
-// 5.5 m. Mouthpiece and leadpipe at one end; the valve block runs across the instrument, in front of the wraps, its four
-// pistons parallel to the bell branch (the tuba's "up"). From the block the tube drops into four bows of growing radius,
-// then the big bottom bow, and the bell branch runs back to a 44 cm bell. About 1.06 m from the bottom bow to the bell rim.
-export const TU = { L: 5.50, R: .22, valves: { 1: 2, 2: 1, 3: 3, 4: 5 } };
+// The B♭ tuba's path, after a labelled photo of a Yamaha-style upright four-valve tuba (bell up at the right, mouthpiece
+// pointing right at mid-height, four top-action pistons in a row above the wraps, their slides hanging down). Seen with the
+// instrument's group turned half a turn (rotation.y = π): heading 0 runs to the left of the picture, a + turn is
+// counter-clockwise on screen. From the receiver the mouthpipe runs left in front of the bell branch into valves 1 → 4,
+// then steps back behind them and the tube winds outward in a spiral of two and a half laps: down the inner left, round
+// a small bottom bow, up beside the bell, over the inner top bow, down the left, round the middle bottom bow, up beside
+// the bell again, over the outer top bow, down the outer left, and round the big bottom bow into the bell branch, which
+// rises on the right to a 44 cm bell. About 0.9 m tall; picture x of each branch in the comments.
+function tubaLayout(L) {
+  const sp = .045, lift = .09, r1 = .03;
+  const vw = .03 + 4 * sp;
+  const lead = .2985;                                   // receiver (x +.25) → valve block (x −.05)
+  const xV1 = .25 - lead - .015 - sp / 2;               // first piston
+  const xA = xV1 - 3 * sp - .015 - sp / 2 - r1;         // inner left (down)
+  const xIR = -.05, xIL = xA - .037, xOR = xIR + .044, xOL = xIL - .051, xB = xOR + .065;
+  const t = -.20, b = .15;                              // tops and bottoms of the straight branches (picture z, down +)
+  const R1 = (xIR - xA) / 2, R2 = (xIR - xIL) / 2, R3 = (xOR - xIL) / 2, R4 = (xOR - xOL) / 2, R5 = (xB - xOL) / 2;
+  const head = [S(.02, { id: 'lead0' }), S(lead - .02, { id: 'lead' }), S(vw, { id: 'valves' }), A(PI / 2 * r1, PI / 2, { dy: -lift })];
+  const sV = .02 + (lead - .02);
+  const body = [
+    S(b + .04, { id: 'in1' }), A(PI * R1, PI),                     // down the inner left, the small bottom bow
+    S(b - t, { id: 'in2' }), A(PI * R2, PI, { id: 'top1' }),       // up beside the bell, the inner top bow
+    S(b + .02 - t, { id: 'mid1' }), A(PI * R3, PI),                // down the left, the middle bottom bow
+    S(b + .025 - t, { id: 'mid2' }), A(PI * R4, PI, { id: 'top2' }), // up beside the bell again, the outer top bow
+    S(b + .035 - t, { id: 'out1' }), A(PI * R5, PI, { id: 'bow' }),   // down the outer left, the big bottom bow
+  ];
+  const fixed = [...head, ...body];
+  const rest = L - sumLen(fixed);
+  return { fixed, rest, sV, sp, lift, xB };
+}
+
+export const TU = { L: 5.50, R: .22, valves: { 1: 2, 2: 1, 3: 3, 4: 5 }, rotC: -PI };   // rotC: the coiled tuba turned half a turn, bell up
 const ctrlMat = () => makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .002 });
 export function tuba() {
-  const L = TU.L, nv = 4, sp = .046, lift = .09;
-  const vw = .03 + nv * sp;
-  const head = [S(.03, { id: 'lead0' }), S(.40, { id: 'lead' }), A(PI / 2 * .04, PI / 2), S(.03), S(vw, { id: 'valves' }), S(.03),
-    A(PI / 2 * .04, -PI / 2, { dy: -lift })];
-  const sV = sumLen(head.slice(0, 4));
-  const radii = [.07, .10, .13, .16], leg = .40, bowR = .22;
-  const wraps = [S(.20, { id: 'drop' })]; radii.forEach(r => { wraps.push(A(PI * r, PI)); wraps.push(S(leg)); });
-  const fixed = [...head, ...wraps, A(PI * bowR, PI, { id: 'bow' })];
-  const rest = L - sumLen(fixed);
+  const L = TU.L, { fixed, rest, sV, sp, lift } = tubaLayout(L);
   const ins = new Instrument({
     name: 'tuba', ds: .009, M: 36, wall: .0016, yGround: -lift - .225, dyeEdge: .02, wetW: .14,
     mp: { sr: 1.9, su: 1.05 },
     makeCmds: () => [...fixed.map(c => ({ ...c })), S(rest, { id: 'bell' })],
-    boreFn: L => boreProfile({ L, r0: .0085, rb: .0095, leadLen: .45, cone: 3.6, F: .62, R: TU.R, gamma: .8 }),
+    boreFn: L => boreProfile({ L, r0: .0085, rb: .0095, leadLen: .45, cone: 2.0, F: .95, R: TU.R, gamma: .8 }),
     build(ins) {
       ins.valves = [];
-      // local −x is the bell's direction: the pistons point that way
-      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0));
-      const rc = .017, hc = .092, loopR = .014;
+      // local +z is the bell's direction (up the picture once the coiled tuba is turned half a turn): the pistons point that
+      // way, the valve slides hang the other way (heading π/2), in front of the wraps
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1));
+      const rc = .017, hc = .13, loopR = .012;
       [1, 2, 3, 4].forEach((id, i) => {
         const s = sV + .015 + sp / 2 + i * sp, real = L * (Math.pow(2, TU.valves[id] / 12) - 1), drawn = Math.min(.44, .1 + real * .2);
         const grp = new THREE.Group(); grp.quaternion.copy(q); ins.extras.add(grp);
@@ -431,7 +461,7 @@ export function tuba() {
         const btn = new THREE.Mesh(cylinder(.0155, hc * .55 + .036, hc * .55 + .044, 36), ctrlMat());
         piston.add(stem, btn); grp.add(casing, piston);
         for (const m of [casing, piston, stem, btn]) { ins.meshes.push(m); ins.extraMeshes.push(m); }
-        const P = samplePath(loopCmds(drawn, loopR), 1, 0);
+        const P = samplePath(loopCmds(drawn, loopR), 1, PI / 2);
         const lt = new Tube(P.s.length, 24);
         lt.update(P, P.s.map(() => .0085), P.s.map(() => .0012), 0);
         const loop = ins.addExtra(new THREE.Mesh(lt.geo, makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .004, wetW: .03 })));
@@ -442,5 +472,17 @@ export function tuba() {
       };
     },
   });
+  // label anchor: the big bottom bow's lowest point on screen (largest world z), not the bell rim
+  const bw = fixed.find(c => c.id === 'bow'), sB0 = sumLen(fixed) - bw.len, V = new THREE.Vector3();
+  ins.anchor = () => {
+    const P = ins.P; ins.inner.updateMatrixWorld(true); let best = null, bz = -1e9;
+    for (let i = 0; i < P.s.length; i++) {
+      if (P.s[i] < sB0 || P.s[i] > sB0 + bw.len) continue;
+      V.set(P.x[i], P.y[i] + .01, P.z[i]).applyMatrix4(ins.inner.matrixWorld);
+      if (V.z > bz) { bz = V.z; best = V.clone(); }
+    }
+    return best;
+  };
+  ins.rotC = TU.rotC;
   return ins;
 }

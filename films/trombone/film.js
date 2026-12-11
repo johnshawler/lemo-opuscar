@@ -144,7 +144,7 @@ function split(on) {
 put(OLD, 0, 0); OLD.update(1, { d: 0 }); OLD.group.updateMatrixWorld(true);
 const RIM = OLD.world(-OLD.mpLen, 0, 0);
 put(NEW, TL(1839), Z.new); NEW.update(1, { d: 0 }); NEW.group.updateMatrixWorld(true);
-const ROT = NEW.world(NEW.valveX, 0, NEW.valveZ);
+const ROT = NEW.world(...NEW.tp(NEW.valveX, 0, NEW.valveZ));
 NEW.update(1, { d: 0, m: 1 }); put(NEW, TL(2000), Z.new); NEW.group.updateMatrixWorld(true);
 const BELL = (() => { const a = NEW.at(NEW.L); return NEW.world(a.x, a.y, a.z); })();
 NEW.update(1, { d: 0, m: 0 });
@@ -631,7 +631,7 @@ function overlay(t, st) {
   if (t >= 4.1 && t < 9.7) {
     label('sys.e', t, 4.15, 9.3, OLD.world(-OLD.mpLen * .55, 0, .014), [300, 790], 'Mouthpiece', 'energy: the buzz starts here', PAL.energy);
     const b = OLD.at(OLD.L - .45);
-    label('sys.t', t, 4.75, 9.3, OLD.world(b.x, .012, b.z), [700, 210], 'Tube', 'transmission: carries the air', PAL.trans);
+    label('sys.t', t, 4.75, 9.3, OLD.world(b.x, b.y + .012, b.z), [700, 210], 'Tube', 'transmission: carries the air', PAL.trans);
     const c = OLD.at(sl + PI * Rc / 2);
     label('sys.c', t, 5.95, 9.3, OLD.world(c.x, .01, c.z), [1380, 780], 'Slide', 'control: sets the length', PAL.ctrl);
   }
@@ -654,7 +654,7 @@ function overlay(t, st) {
   }
   // shot 3: lips, the air column, the ladder
   if (t >= 21.9 && t < 26.2) label('lips', t, 22.0, 25.7, OLD.world(-OLD.mpLen - .0075, .012, .004), [820, 760], 'Lips', 'energy: they buzz against the rim', PAL.energy);
-  if (t >= 24.4 && t < 29.0) { const b = OLD.at(OLD.L * .64); label('air', t, 24.6, 28.5, OLD.world(b.x, .01, b.z), [560, 210], 'Air column', 'transmission: rings at set pitches', PAL.trans); }
+  if (t >= 24.4 && t < 29.0) { const b = OLD.at(OLD.L * .64); label('air', t, 24.6, 28.5, OLD.world(b.x, b.y + .01, b.z), [560, 210], 'Air column', 'transmission: rings at set pitches', PAL.trans); }
   lipReadout(t);
   pitchGrid(t);
   // shot 4: the slide moves out by d, the tube grows by 2d
@@ -686,8 +686,8 @@ function overlay(t, st) {
   }
   // shot 6: the F attachment
   if (t >= 55.6 && t < 64.4) {
-    label('fatt', t, 56.0, 63.9, NEW.world(NEW.valveX, .017, NEW.valveZ), [1300, 160], 'F attachment', 'C. F. Sattler, Leipzig, 1839', PAL.ctrl, { secondary: t > 59.2 && t < 62.9 });
-    label('trig', t, 58.9, 62.9, NEW.world(NEW.valveX + .10, .021, NEW.valveZ + .014), [1600, 560], 'Thumb trigger', 'turns the rotor', PAL.accent);
+    label('fatt', t, 56.0, 63.9, NEW.world(...NEW.tp(NEW.valveX, .017, NEW.valveZ)), [1300, 160], 'F attachment', 'C. F. Sattler, Leipzig, 1839', PAL.ctrl, { secondary: t > 59.2 && t < 62.9 });
+    label('trig', t, 58.9, 62.9, NEW.world(...NEW.tp(NEW.valveX + .10, .021, NEW.valveZ + .014)), [1600, 560], 'Thumb trigger', 'turns the rotor', PAL.accent);
   }
   bigNum('n90', t, 60.1, 63.9, 150, 214, '+0.90', 'm', 'of tube in the loop');
   if (t >= 61.2 && t < 64.4) txt('fourth', 'B♭ → F · A FOURTH LOWER', 154, 318, F.mono, PAL.ink, { alpha: ss(seg(t, 61.3, 61.6)) * (1 - ss(seg(t, 64.0, 64.4))), ls: 1.5 });
@@ -710,7 +710,7 @@ function overlay(t, st) {
   if (t >= 80.4) {
     const a = ss(seg(t, 80.4, 80.8));
     for (const [ins, s] of [[OLD, '1500s'], [NEW, 'TODAY']]) {
-      const e = ins.at(ins.L), p = scrV(ins.world(e.x, 0, e.z));
+      const e = ins.at(ins.L), p = scrV(ins.world(e.x, e.y, e.z));
       txt('tag.' + s, s, p[0] + 34, p[1] + 6, F.mono, PAL.ink, { alpha: a, ls: 1.5 });
     }
   }

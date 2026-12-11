@@ -39,6 +39,7 @@ const T = trumpet(), B = trombone(), Hn = horn(), U = tuba();
 const ALL = [T, B, Hn, U];
 B.windOrder = Hn.windOrder = U.windOrder = 'end';   // the family rolls up from the bell end, one bend after another
 B.stagger = Hn.stagger = U.stagger = .75;
+U.rotE = w => ss(clamp((w - .78) / .22));   // the tuba turns its half turn while still coiled, then unwinds (its long tube never sweeps the frame)
 for (const i of ALL) scene.add(i.group);
 
 // coiled places in the family row, and the straight "bar chart" (mouthpieces aligned at x = X0)
@@ -53,7 +54,7 @@ function pose(ins, w, cc, cs, y = 0, params) {
   ins.update(w, params);
   const k = ins.ks(w).reduce((a, b) => a + b, 0) / ins.cmds.length;
   const e = ss(clamp(w <= 0 ? 0 : (w >= 1 ? 1 : (k - ins.k0) / (1 - ins.k0))));
-  ins.group.rotation.y = (ins.rotC || 0) * e;           // the horn lies turned when coiled, straight in the bar chart
+  ins.group.rotation.y = (ins.rotC || 0) * (ins.rotE ? ins.rotE(w) : e);   // the horn and tuba lie turned when coiled, straight in the bar chart
   ins.place(lerp(cs[0], cc[0], e), lerp(cs[1], cc[1], e), y);
 }
 for (const i of ALL) { i.k0 = i.cmds.filter(c => c.t !== 'A' && !c.dy).length / i.cmds.length; }
