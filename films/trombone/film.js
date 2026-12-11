@@ -127,7 +127,7 @@ const sl = OLD.sl, Rc = OLD.Rc;
 const PARTS = [
   { m: () => [OLD.mesh2, OLD.garland, OLD.brace], off: [0, .36, -.22], tag: 'BELL SECTION', anchor: () => { const a = OLD.at(OLD.L - .34); return [a.x, a.y + .03, a.z]; } },
   { m: () => [OLD.mesh], off: [-.05, .22, .12], tag: 'INNER SLIDE', anchor: () => { const a = OLD.at(.36); return [a.x, a.y, a.z]; } },
-  { m: () => [OLD.mesh3, ...OLD.sleeves], off: [.42, .10, .05], tag: 'OUTER SLIDE', anchor: () => { const a = OLD.at(sl + PI * Rc / 2); return [a.x + .01, a.y, a.z]; } },
+  { m: () => [OLD.mesh3, ...OLD.sleeves], off: [.36, .10, .05], tag: 'OUTER SLIDE', anchor: () => { const a = OLD.at(sl + PI * Rc / 2); return [a.x + .01, a.y, a.z]; } },
   { m: () => [OLD.mpMesh], off: [-.34, .05, .02], tag: 'MOUTHPIECE', anchor: () => [-OLD.mpLen * .6, 0, .012] },
   { m: () => [OLD.stayIn, OLD.stayOut], off: [0, .32, .16], tag: 'STAYS', anchor: () => [OLD.stayIn.position.x, .004, OLD.stayIn.position.z] },
 ];
