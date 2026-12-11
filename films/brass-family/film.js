@@ -340,7 +340,7 @@ function fig(t, t0, t1, s) {
 let SUBS = [];
 function subs(t) {
   if (NOSUBS) return;
-  for (const s of SUBS) if (t >= s.t0 && t < s.t1) txt('sub.' + s.id, s.text, 112, H - 64, F.sub, PAL.ink, { ls: -.2 });
+  for (const s of SUBS) if (t >= s.t0 && t < s.t1) txt('sub.' + s.id, s.text, 112, H - 64, F.sub, PAL.ink, { ls: -.2, pass: true });
 }
 
 // the harmonic ladder: rungs at their pitch (semitones above B♭3), the gap, the filled lengths
