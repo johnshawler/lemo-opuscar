@@ -161,7 +161,7 @@ const CAMS = [
     K(24.4, 20, -6, 1.05, RIM.x + .42, 0, RIM.z - .1), K(26.0, 30, 8, 2.45, .38, 0, .0), K(28.75, 31, 10, 2.55, .4, 0, 0),
   ],
   [ // shot 4: locked overhead, the instrument low left, the pitch grid top right
-    K(28.75, 84, 0, 3.73, .728, 0, -.40), K(38.75, 84, 0, 3.73, .728, 0, -.40), K(42.5, 82, 0, 3.62, .74, 0, -.40),
+    K(28.75, 84, 0, 3.73, .728, 0, -.31), K(38.75, 84, 0, 3.73, .728, 0, -.31), K(42.5, 82, 0, 3.62, .74, 0, -.31),
   ],
   [ // shot 5: low, tracking along the floor timeline to 1808; rise to the trio; shot 6: push in to the valve
     K(42.5, 16, -14, 2.2, -.2, 0, .22), K(43.0, 16, -14, 2.2, -.2, 0, .22), K(47.6, 17, -10, 2.4, 2.3, 0, -.05),
@@ -663,8 +663,8 @@ function overlay(t, st) {
     dimX('dim.a', t, CUE.dims, 33.9, OLD, x0, x1, .045, '+8.8 cm', 1);
     dimX('dim.b', t, CUE.dims + .35, 33.9, OLD, x0, x1, -2 * Rc - .045, '+8.8 cm', -1);
     const k = ss(seg(t, 31.5, 31.9)) * (1 - ss(seg(t, 34.1, 34.5)));
-    txt('dim.s1', 'slide moves 8.8 cm', 112, 600, F.mono, PAL.mid, { alpha: k, ls: 1 });
-    txt('dim.s2', 'tube grows 17.6 cm', 112, 640, F.name, PAL.ink, { alpha: k });
+    txt('dim.s1', 'slide moves 8.8 cm', 112, 540, F.mono, PAL.mid, { alpha: k, ls: 1 });
+    txt('dim.s2', 'tube grows 17.6 cm', 112, 580, F.name, PAL.ink, { alpha: k });
   }
   // shot 5: the timeline; 1808
   timeline(t);

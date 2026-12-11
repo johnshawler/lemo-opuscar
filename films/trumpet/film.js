@@ -353,7 +353,7 @@ function subs(t) {
 // ── the keyboard strip: D3 … G6; rungs of the ladder above the keys; the lips' reach; the test scale on the keys
 const NN = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 const NOTE = m => NN[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
-const KB = { x0: 1112, y: 950, ww: 29, wh: 80, bw: 17, bh: 50, m0: 50, m1: 91 };
+const KB = { x0: 1162, y: 950, ww: 27, wh: 80, bw: 16, bh: 50, m0: 50, m1: 91 };      // right edge at 1837, clear of a long subtitle
 const isBlack = m => [1, 3, 6, 8, 10].includes(((m % 12) + 12) % 12);
 const WHITES = []; for (let m = KB.m0; m <= KB.m1; m++) if (!isBlack(m)) WHITES.push(m);
 const KB_X1 = KB.x0 + WHITES.length * KB.ww;
