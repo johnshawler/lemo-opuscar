@@ -164,21 +164,26 @@ function placeHole(ins, h) {
 }
 
 // ───────────────────────── the serpent ─────────────────────────
-// 2.4 m (8-foot C) of conical tube: a brass crook, then the wooden body bent in two U-bends and a curl, so the six finger
-// holes fall in two groups of three on two straight legs. The holes are at the ideal places for C D E F G A B on its
-// lowest rungs (2, 4, 5, 7, 9, 11 semitones up). Mouthpiece large (bass size).
-export const SERP = { L: 2.40, f1: 65.41, holes: [2, 4, 5, 7, 9, 11] };
+// 2.2 m of conical tube (8-foot C): a brass crook from the mouthpiece, then the wooden body bent in four bends, each wider
+// than the last, so the six finger holes fall in two groups of three where the hands reach: holes 1–3 at the end of the
+// second leg, just before the third bend; holes 4–6 at the start of the fourth bend. Hole positions are measured on a
+// serpent by Baudouin (Paris, c. 1810), from the mouthpiece end: 1168, 1207, 1245, 1588, 1629, 1670 mm.
+// Mouthpiece large (bass size).
+// holes: SERP.holes[i] = semitones above C2 for the note made by opening holes up to i (nearest the bell first);
+// SERP.at[i] = where that hole is (metres along the tube). The column ends past a small hole, not at it.
+export const SERP = { L: 2.20, f1: 65.41, holes: [2, 4, 5, 7, 9, 11], at: [1.670, 1.629, 1.588, 1.245, 1.207, 1.168] };
 export function serpent() {
-  const L = SERP.L;
-  const cmds = [S(.03, { id: 'lead' }), A(.26, -1.7, { id: 'crook' }), S(.10), A(.31, .35), A(PI * .09, PI - .35), A(.633, -.35, { id: 'legA' }),
-    A(PI * .055, -(PI - .7)), A(.371, .35, { id: 'legB' })];
+  const L = SERP.L, al = .06, bend = PI - 2 * al;
+  const cmds = [S(.03, { id: 'lead' }), A(.30, -(PI - al), { id: 'crook' }), S(.035), S(.05),
+    A(bend * .05, bend), S(.22, { id: 'legA' }), A(bend * .06, -bend), S(.31, { id: 'legB' }),
+    A(bend * .075, bend), S(.094), A(bend * .095, -bend)];
   const rest = L - sumLen(cmds);
   const ins = new Instrument({
     name: 'serpent', ds: .006, M: 32, wall: .0016, yGround: -.062, dyeEdge: .012, wetW: .1, mp: { sr: 1.8, su: 1.05 },
-    makeCmds: () => [...cmds.map(c => ({ ...c })), A(rest, 1.3, { id: 'end' })],
-    boreFn: L => boreProfile({ L, r0: .0062, rb: .0085, leadLen: .39, cone: 4.2, F: .1, R: .052, gamma: .7 }),
+    makeCmds: () => [...cmds.map(c => ({ ...c })), A(rest, -1.2, { id: 'end' })],
+    boreFn: L => boreProfile({ L, r0: .0062, rb: .0085, leadLen: .36, cone: 4.2, F: .1, R: .053, gamma: .7 }),
     build(ins) {
-      ins.holes = SERP.holes.map(k => ({ k, ...toneHole(ins, holeS(L, k), .0055, false) }));
+      ins.holes = SERP.holes.map((k, i) => ({ k, ...toneHole(ins, SERP.at[i], .0065, false) }));
       ins.onUpdate = () => { for (const h of ins.holes) placeHole(ins, h); };
     },
   });
@@ -186,20 +191,23 @@ export function serpent() {
 }
 
 // ───────────────────────── the ophicleide ─────────────────────────
-// 2.44 m (8-foot C) of brass: a crook from the mouthpiece, a narrow branch down, a bow, the wide bell branch back up to a
-// 21 cm bell. Nine keys over wide holes, each where the column must end for 1 … 9 semitones up (drawn closed-standing).
-export const OPH = { L: 2.44, f1: 65.41, keys: [1, 2, 3, 4, 5, 6, 7, 8, 9] };
+// 2.54 m of brass to the bell rim (8-foot C): a crook from the mouthpiece with one full spiral turn, a narrow branch down,
+// a bow, the wide bell branch back up to a 22 cm bell. Nine keys over wide holes. Key 1, nearest the bell, stands open, so
+// at rest the column ends there (C); each other key, opened, ends it a semitone higher: key n at Lc · 2^(−(n−1)/12).
+export const OPH = { L: 2.535, Lc: 2.393, f1: 65.41, keys: [1, 2, 3, 4, 5, 6, 7, 8, 9] };
+export const keyS = n => OPH.Lc * Math.pow(2, -(n - 1) / 12);
 export function ophicleide() {
   const L = OPH.L;
-  const cmds = [S(.03, { id: 'lead' }), A(.30, -1.4, { id: 'crook' }), S(.10), S(.86, { id: 'narrow' }), A(PI * .07, PI, { id: 'bow' })];
+  const cmds = [S(.03, { id: 'lead' }), A(.10, -.9), A(2 * PI * .065, -2 * PI, { id: 'crook', dy: -.03 }), A(.10, -(PI / 2 - .9)),
+    S(.03), S(.80, { id: 'narrow', dy: .03 }), A(PI * .07, PI, { id: 'bow' })];
   const rest = L - sumLen(cmds);
   const ins = new Instrument({
-    name: 'ophicleide', ds: .006, M: 32, wall: .0012, yGround: -.11, dyeEdge: .012, wetW: .1, mp: { sr: 1.7, su: 1.05 },
+    name: 'ophicleide', ds: .006, M: 32, wall: .0012, yGround: -.115, dyeEdge: .012, wetW: .1, mp: { sr: 1.7, su: 1.05 },
     makeCmds: () => [...cmds.map(c => ({ ...c })), S(rest, { id: 'bell' })],
-    boreFn: L => boreProfile({ L, r0: .0062, rb: .0080, leadLen: .45, cone: 3.2, F: .36, R: .105, gamma: .78 }),
+    boreFn: L => boreProfile({ L, r0: .0062, rb: .0080, leadLen: .45, cone: 3.2, F: .36, R: .11, gamma: .78 }),
     build(ins) {
       const bore = ins.boreFn(L);
-      ins.holes = OPH.keys.map(k => { const s = holeS(L, k); return { k, ...toneHole(ins, s, Math.min(.016, .42 * bore(s)), true) }; });
+      ins.holes = OPH.keys.map(n => { const s = keyS(n); return { k: n - 1, n, ...toneHole(ins, s, Math.min(.017, .42 * bore(s)), true) }; });
       ins.onUpdate = () => { for (const h of ins.holes) placeHole(ins, h); };
     },
   });
@@ -207,55 +215,91 @@ export function ophicleide() {
 }
 
 // ───────────────────────── tubas ─────────────────────────
-// mouthpiece heading +x: the leadpipe, a small bow, back through the valve block, then a spiral of bows of growing radius
-// (straight legs between), the big bottom bow, and the bell branch running back past the bundle to the bell.
-// Pistons stand across the plane (buttons up); each valve's loop lies flat above the bundle, drawn shorter than real.
+// Each valve: a casing, a piston with stem and button, and its loop of tube, drawn shorter than real (the ruler uses the
+// real length). axis: the piston's direction in the instrument (button end); loopTh: the loop's heading from the casing.
 export const TUBA = { L: 5.50, f1: 29.14, R: .22 };
-export const TUBF = { L: 3.70, f1: 43.65, R: .17 };
-export const VALVES = { 1: 2, 2: 1, 3: 3, 4: 5, 5: 7 };          // semitones each valve lowers (the 1835 fifth valve: drawn as 7)
-export function tuba({ name, L, nv, R, legs, radii, bowR, mp, ground, bore }) {
-  const vw = .03 + nv * .046, sV = .03 + .40 + PI * .045 + .06;
-  const head = [S(.03, { id: 'lead0' }), S(.40, { id: 'lead' }), A(PI * .045, PI), S(.06), S(vw, { id: 'valves' }), S(.06)];
+export const TUBF = { L: 3.70, f1: 43.65, R: .085 };
+export const VALVES = { 1: 2, 2: 1, 3: 3, 4: 5 };                // today's tuba: semitones each valve lowers
+export const VALVES_F = { 1: 2, 2: 1, 3: 5, 4: 2, 5: 1 };        // the 1835 tuba (Berlin, VSL): tone, semitone, fourth, and a second tone and semitone
+function addValves(ins, { L, semis, at, rc, hc, axis, loopTh, loopY, loopR = .014, wide = false }) {
+  ins.valves = [];
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis);
+  semis.forEach((semi, i) => {
+    const id = i + 1, s = at[i];
+    const real = L * (Math.pow(2, semi / 12) - 1), drawn = Math.min(.44, .1 + real * .2);
+    const grp = new THREE.Group(); grp.quaternion.copy(q); ins.extras.add(grp);
+    const casing = new THREE.Mesh(cylinder(rc, -hc * .45, hc * .55, 36), ctrlMat());
+    const piston = new THREE.Mesh(cylinder(rc * .8, hc * .55, hc * .55 + .008, 32), ctrlMat());
+    const stem = new THREE.Mesh(cylinder(.003, hc * .55 + .008, hc * .55 + .036, 16), ctrlMat());
+    const btn = new THREE.Mesh(cylinder(wide ? rc * .75 : .0155, hc * .55 + .036, hc * .55 + .044, 36), ctrlMat());
+    piston.add(stem, btn); grp.add(casing, piston);
+    for (const m of [casing, piston, stem, btn]) { ins.meshes.push(m); ins.extraMeshes.push(m); }
+    const P = samplePath(loopCmds(drawn, loopR), 1, loopTh(i));
+    const lt = new Tube(P.s.length, 24);
+    lt.update(P, P.s.map(() => .0085), P.s.map(() => .0012), 0);
+    const loop = ins.addExtra(new THREE.Mesh(lt.geo, makeMat({ colA: PAL.neutral, colB: PAL.trans, edge: .004, wetW: .03 })));
+    ins.valves.push({ id, semi, s, real, drawn, Lloop: P.L, grp, casing, piston, stem, btn, loop, y: loopY(i), press: 0 });
+  });
+  ins.onUpdate = () => {
+    for (const v of ins.valves) {
+      const a = ins.at(v.s);
+      v.grp.position.set(a.x, a.y, a.z); v.piston.position.set(0, -.022 * v.press, 0);
+      v.loop.position.set(a.x, v.y, a.z);
+    }
+  };
+}
+
+// The bass tuba in F (Wieprecht and Moritz, Berlin, 1835): a tall, narrow oval, a 17 cm bell. Five short, wide valves
+// ("Berliner Pumpen") stand in one column along the tube, two for the left hand above three for the right; their pistons
+// point out of the instrument, toward the player.
+export function tubaF() {
+  const L = TUBF.L, nv = 5, sp = .05, gap = .035;
+  const vw = .03 + nv * sp + gap;
+  const head = [S(.03, { id: 'lead0' }), S(.36, { id: 'lead' }), A(PI * .04, PI), S(.05), S(vw, { id: 'valves' }), S(.05)];
+  const sV = sumLen(head.slice(0, 4));
+  const radii = [.055, .075], legs = [.66, .70], bowR = .095;
   const wraps = []; radii.forEach((r, i) => { wraps.push(A(PI * r, PI)); wraps.push(S(legs[i])); });
   const fixed = [...head, ...wraps, A(PI * bowR, PI, { id: 'bow' })];
   const rest = L - sumLen(fixed);
   const ins = new Instrument({
-    name, ds: .008, M: 36, wall: .0014, yGround: ground, dyeEdge: .015, wetW: .12, mp,
+    name: 'tubaF', ds: .008, M: 36, wall: .0014, yGround: -.095, dyeEdge: .015, wetW: .12, mp: { sr: 1.8, su: 1.05 },
     makeCmds: () => [...fixed.map(c => ({ ...c })), S(rest, { id: 'bell' })],
-    boreFn: L => boreProfile({ L, ...bore, R }),
+    boreFn: L => boreProfile({ L, r0: .0080, rb: .0090, leadLen: .40, cone: 2.4, F: .34, R: TUBF.R, gamma: .8 }),
     build(ins) {
-      ins.valves = [];
-      for (let i = 0; i < nv; i++) {
-        const id = i + 1, semi = VALVES[id], s = sV + .03 + i * .046;
-        const real = L * (Math.pow(2, semi / 12) - 1), drawn = Math.min(.44, .1 + real * .2);
-        const casing = ins.addExtra(new THREE.Mesh(cylinder(.017, -.034, .058, 36), ctrlMat()));
-        const piston = ins.addExtra(new THREE.Mesh(cylinder(.0135, .058, .066, 32), ctrlMat()));
-        const stem = new THREE.Mesh(cylinder(.003, .066, .094, 16), ctrlMat());
-        const btn = new THREE.Mesh(cylinder(.0155, .094, .102, 36), ctrlMat());
-        piston.add(stem, btn); ins.meshes.push(stem, btn);
-        const P = samplePath(loopCmds(drawn, .014), 1, i % 2 ? -PI / 2 : PI / 2);
-        const lt = new Tube(P.s.length, 24);
-        lt.update(P, P.s.map(() => .0085), P.s.map(() => .0012), 0);
-        const loop = ins.addExtra(new THREE.Mesh(lt.geo, makeMat({ colA: PAL.neutral, colB: PAL.trans, edge: .004, wetW: .03 })));
-        ins.valves.push({ id, semi, s, real, drawn, Lloop: P.L, casing, piston, stem, btn, loop, side: i % 2 ? 1 : -1, y: .046 + .009 * i, press: 0 });
-      }
-      ins.onUpdate = () => {
-        for (const v of ins.valves) {
-          const a = ins.at(v.s);
-          v.casing.position.set(a.x, 0, a.z); v.piston.position.set(a.x, -.024 * v.press, a.z);
-          v.loop.position.set(a.x - .014 * v.side * 0, v.y, a.z); v.loop.rotation.y = 0;
-        }
-      };
+      const at = [0, 1, 2, 3, 4].map(i => sV + .015 + sp / 2 + i * sp + (i >= 2 ? gap : 0));
+      addValves(ins, { L, semis: [1, 2, 3, 4, 5].map(i => VALVES_F[i]), at, rc: .021, hc: .05, wide: true, axis: new THREE.Vector3(0, 1, 0),
+        loopTh: i => i % 2 ? -PI / 2 : PI / 2, loopY: i => .044 + .008 * i });
     },
   });
   ins.sValves = sV;
   return ins;
 }
+
+// Today's tuba in B♭: 5.5 m. Mouthpiece and leadpipe at the top left; the valve block runs across the instrument, in front
+// of the wraps; four pistons stand parallel to the bell branch, buttons up (top action). From the block the tube drops
+// into a spiral of four bows of growing radius, then the big bottom bow, and the bell branch rises on the right to a
+// 44 cm bell. About 1.05 m tall.
 export function tubaB() {
-  return tuba({ name: 'tuba', L: TUBA.L, nv: 4, R: TUBA.R, radii: [.07, .10, .13], legs: [.55, .62, .68], bowR: .22,
-    mp: { sr: 1.9, su: 1.05 }, ground: -.225, bore: { r0: .0085, rb: .0095, leadLen: .45, cone: 3.6, F: .62, gamma: .8 } });
-}
-export function tubaF() {
-  return tuba({ name: 'tubaF', L: TUBF.L, nv: 5, R: TUBF.R, radii: [.065, .09], legs: [.48, .54], bowR: .18,
-    mp: { sr: 1.8, su: 1.05 }, ground: -.175, bore: { r0: .0080, rb: .0090, leadLen: .45, cone: 3.0, F: .42, gamma: .8 } });
+  const L = TUBA.L, nv = 4, sp = .046, lift = .09;
+  const vw = .03 + nv * sp;
+  const head = [S(.03, { id: 'lead0' }), S(.40, { id: 'lead' }), A(PI / 2 * .04, PI / 2), S(.03), S(vw, { id: 'valves' }), S(.03),
+    A(PI / 2 * .04, -PI / 2, { dy: -lift })];
+  const sV = sumLen(head.slice(0, 4));
+  const radii = [.07, .10, .13, .16], leg = .40, bowR = .22;
+  const wraps = [S(.20, { id: 'drop' })]; radii.forEach(r => { wraps.push(A(PI * r, PI)); wraps.push(S(leg)); });
+  const fixed = [...head, ...wraps, A(PI * bowR, PI, { id: 'bow' })];
+  const rest = L - sumLen(fixed);
+  const ins = new Instrument({
+    name: 'tuba', ds: .008, M: 36, wall: .0014, yGround: -lift - .225, dyeEdge: .015, wetW: .12, mp: { sr: 1.9, su: 1.05 },
+    makeCmds: () => [...fixed.map(c => ({ ...c })), S(rest, { id: 'bell' })],
+    boreFn: L => boreProfile({ L, r0: .0085, rb: .0095, leadLen: .45, cone: 3.6, F: .62, R: TUBA.R, gamma: .8 }),
+    build(ins) {
+      const at = [0, 1, 2, 3].map(i => sV + .015 + sp / 2 + i * sp);
+      // local −x is the bell's direction (up on screen once the tuba stands)
+      addValves(ins, { L, semis: [1, 2, 3, 4].map(i => VALVES[i]), at, rc: .017, hc: .092, axis: new THREE.Vector3(-1, 0, 0),
+        loopTh: () => 0, loopY: () => 0 });
+    },
+  });
+  ins.sValves = sV;
+  return ins;
 }

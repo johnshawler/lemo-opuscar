@@ -78,7 +78,8 @@ const K = (t, el, az, d, x, y, z) => ({ t, el, az, d, x, y, z });
 pose(T, 0, [0, 0], T_STRAIGHT_C); T.group.updateMatrixWorld(true);
 const RIM = T.world(-T.mpLen, 0, 0), BELL_END = T.world(T.L, 0, 0);
 pose(T, 1, [0, 0], T_STRAIGHT_C); T.group.updateMatrixWorld(true);
-const V2 = (() => { const p = T.valveParts.find(p => p.v.id === 2); const a = T.at(p.s); return T.world(a.x, 0, a.z); })();
+// valve 2's casing, a little above its lower port (the pistons lie in the wrap plane, buttons up the picture)
+const V2 = (() => { const p = T.valveParts.find(p => p.v.id === 2); return T.world(p.port.x, 0, p.port.z - .03); })();
 const CAMS = [
   [ // shot 1: the trumpet unwinds, pull back to the whole tube
     K(0, 34, -22, 1.38, 0, 0, -.02), K(1.2, 33, -20, 1.5, 0, 0, -.02), K(3.6, 30, -12, 2.85, 0, 0, -.02), K(7.0, 29, -8, 2.75, 0, 0, -.02),
@@ -94,11 +95,11 @@ const CAMS = [
   ],
   [ // shot 7: the tube winds back up, valves land; push-in to valve 2
     K(40.2, 38, -4, 2.4, .02, 0, -.34), K(42.0, 50, -8, 1.5, .10, 0, -.07), K(42.6, 50, -10, 1.35, .06, 0, -.03),
-    K(44.4, 47, -20, .58, V2.x + .075, 0, V2.z + .055), K(46.8, 46, -24, .55, V2.x + .075, 0, V2.z + .055),
+    K(44.4, 38, -12, .80, V2.x + .085, 0, V2.z + .05), K(46.8, 38, -16, .76, V2.x + .085, 0, V2.z + .05),
   ],
   [ // shot 8: pull out, locked high view, seven lengths; shot 9: trumpet to the row, trombone lands, follow its slide
-    K(46.8, 46, -24, .55, V2.x + .075, 0, V2.z + .055), K(48.6, 58, -6, 1.55, .19, 0, -.02), K(55.2, 59, -6, 1.55, .19, 0, -.02),
-    K(56.6, 34, -10, 2.5, -.85, 0, .02), K(58.4, 24, 6, 1.7, -.30, 0, .02), K(59.4, 20, 10, 1.6, -.18, 0, .02),
+    K(46.8, 38, -16, .76, V2.x + .085, 0, V2.z + .05), K(48.6, 58, -6, 1.55, .19, 0, -.02), K(55.2, 59, -6, 1.55, .19, 0, -.02),
+    K(56.6, 34, -10, 2.5, -.85, 0, .02), K(58.4, 24, 6, 1.8, -.37, 0, .02), K(59.4, 20, 10, 1.7, -.25, 0, .02),
     K(63.2, 18, 12, 1.8, .22, 0, .02), K(64.8, 24, 8, 2.2, -.20, 0, .02),
   ],
   [ // the family row grows; crane up over the unwinding; the chord; wind back up
@@ -434,7 +435,7 @@ function envelope(ins, n, ph, amp, A, alpha) {
 function titleBlock(t) {
   if (t < CUE.title) return;
   const k = seg(t, CUE.title, CUE.title + 1.2), x = 112, yb = H - 64, w = 660;
-  const rows = [['TITLE', 'The Brass Family', '600 28px Inter', PAL.ink], ['SHEET', '1 of 1 · four instruments, one tube', '400 22px Inter', PAL.mid],
+  const rows = [['TITLE', 'The Brass Family', '600 28px Inter', PAL.ink], ['SHEET', '1 of the brass series · four instruments, one tube', '400 22px Inter', PAL.mid],
     ['SCALE', 'true tube lengths', '400 22px Inter', PAL.mid], ['SYSTEMS', 'energy · transmission · control', '400 22px Inter', PAL.mid]];
   const rh = 54, y0 = yb - rows.length * rh;
   rows.forEach((r, i) => {
@@ -510,8 +511,8 @@ function overlay(t, st) {
   if (t >= 43.0 && t < 48.6) {
     const p = T.valveParts.find(p => p.v.id === 2);
     T.group.updateMatrixWorld(true);
-    const a = T.world(...(() => { const q = T.at(p.s); return [q.x, .03, q.z]; })());
-    label('lab.v2', t, 43.2, 46.8, a, [960, 196], 'Valve 2', 'control: adds a loop of tube', PAL.accent);
+    const a = T.world(p.port.x, 0, p.port.z - .1035);       // the button
+    label('lab.v2', t, 43.2, 46.8, a, [300, 210], 'Valve 2', 'control: adds a loop of tube', PAL.accent);
   }
   bigNum('n88', t, CUE.plus, 48.6, 1240, 640, '+8.8', 'cm', 'of tube: one semitone lower');
   comboTable(t, st);

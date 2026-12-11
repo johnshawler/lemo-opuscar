@@ -11,9 +11,9 @@
   "id": "v02",
   "voice": "af_heart",
   "speed": 0.95,
-  "text": "The serpent: two point four metres of wooden tube, bent so the fingers could reach six holes.",
-  "sub": "The serpent: 2.4 metres of wooden tube, bent so the fingers could reach six holes.",
-  "asr": "The serpent: 2.4 meters of wooden tube, bent so the fingers could reach six holes."
+  "text": "The serpent: two point two metres of wooden tube, bent so the fingers could reach six holes.",
+  "sub": "The serpent: 2.2 metres of wooden tube, bent so the fingers could reach six holes.",
+  "asr": "The serpent, 2.2 meters of wooden tube, bent so the fingers could reach six holes."
  },
  {
   "id": "v03",
@@ -33,8 +33,8 @@
   "id": "v05",
   "voice": "af_heart",
   "speed": 0.95,
-  "text": "Open a hole, and the column ends there: a shorter tube, a higher note.",
-  "sub": "Open a hole, and the column ends there: a shorter tube, a higher note."
+  "text": "Open a hole, and the column ends near it: a shorter tube, a higher note.",
+  "sub": "Open a hole, and the column ends near it: a shorter tube, a higher note."
  },
  {
   "id": "v06",

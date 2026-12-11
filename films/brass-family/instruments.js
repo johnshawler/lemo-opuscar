@@ -82,7 +82,8 @@ class Instrument {
     for (let i = 0; i < P.s.length; i++) { const b = bore(P.s[i]); rO.push(b + this.wall); wl.push(this.wall); }
     this.rO = rO;
     this.tube.update(P, rO, wl, 0);
-    this.rib.update(P, rO.map(r => r * 1.35 + .004), this.yGround, [.004, .006]);
+    // the shadow strip: narrower where an instrument asks (tight bends inside valve casings would fold it)
+    this.rib.update(P, rO.map((r, i) => this.ribW ? this.ribW(P.s[i], r) : r * 1.35 + .004), this.yGround, [.004, .006]);
     // bounding box of the path (centre used for the pose)
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (let i = 0; i < P.s.length; i++) { const r = rO[i]; x0 = Math.min(x0, P.x[i] - r); x1 = Math.max(x1, P.x[i] + r); z0 = Math.min(z0, P.z[i] - r); z1 = Math.max(z1, P.z[i] + r); }
@@ -106,50 +107,61 @@ class Instrument {
 }
 
 // ───────────────────────── trumpet ─────────────────────────
+// Drawn from the player's right: the leadpipe runs forward to the main tuning slide, returns through the three valves to
+// the bell bow, and the bell pipe runs forward on top. The pistons stand in the plane of the wrap, buttons up the picture,
+// with their valve slides below; inside each casing the air runs along the piston between two ports.
 export const TR = {
-  L: 1.48,
-  valves: [                 // s on the path (air passes 3, then 2, then 1); loop = ideal added length for 3 / 1 / 2 semitones
-    { id: 3, ds: .015, loop: 1.48 * (Math.pow(2, 3 / 12) - 1) },
-    { id: 2, ds: .045, loop: 1.48 * (Math.pow(2, 1 / 12) - 1) },
-    { id: 1, ds: .075, loop: 1.48 * (Math.pow(2, 2 / 12) - 1) },
+  L: 1.48, R1: .027, R2: .036, lift: .022, sp: .0235,
+  valves: [                 // air passes 3, then 2, then 1; loop = ideal added length for 3 / 1 / 2 semitones
+    { id: 3, loop: 1.48 * (Math.pow(2, 3 / 12) - 1) },
+    { id: 2, loop: 1.48 * (Math.pow(2, 1 / 12) - 1) },
+    { id: 1, loop: 1.48 * (Math.pow(2, 2 / 12) - 1) },
   ],
 };
 export function trumpet() {
-  const R1 = .035, R2 = .05;
-  const head = [S(.33, { id: 'lead' }), A(PI * R1, PI, { id: 'tslide' }), S(.13), S(.09, { id: 'valves' }), S(.13), A(PI * R2, -PI, { id: 'bow' })];
+  const { R1, R2, lift, sp } = TR, bellPipe = .44, g1 = .05, rq = .004, dz = .04;
+  const passage = up => [A(PI / 2 * rq, up ? -PI / 2 : PI / 2), S(dz), A(PI / 2 * rq, up ? PI / 2 : -PI / 2)];
+  const front = [S(.04, { id: 'lead0', dy: -lift }), S(.23, { id: 'lead' }), S(.075), A(PI * R1, -PI, { id: 'tslide', dy: lift }), S(.075), S(g1)];
+  const block = [...passage(true), S(sp - 2 * rq), ...passage(false), S(sp - 2 * rq), ...passage(true)];
+  const g2 = TR.L - bellPipe - sumLen(front) - sumLen(block) - PI * R2;
+  const head = [...front, ...block, S(g2), A(PI * R2, -PI, { id: 'bow' })];
   const rest = TR.L - sumLen(head);
-  const sValves = .33 + PI * R1 + .13;
+  const sValves = sumLen(front), pl = sumLen(passage(true)) + sp - 2 * rq;
   const ins = new Instrument({
-    name: 'trumpet', ds: .004, M: 32, wall: .0012, yGround: -.062, dyeEdge: .006, wetW: .05,
+    name: 'trumpet', ds: .004, M: 32, wall: .0012, yGround: -.068, dyeEdge: .006, wetW: .05,
+    ribW: (s, r) => s > sValves - .003 && s < sValves + sumLen(block) + .003 ? .0034 : r * 1.35 + .004,
     mp: { sr: 1, su: 1 },
     makeCmds: () => [...head.map(c => ({ ...c })), S(rest, { id: 'bell' })],
     boreFn: L => boreProfile({ L, r0: .0045, rb: .0058, leadLen: .30, cone: .15, F: .48, R: .0615 }),
     build(ins) {
       ins.valveParts = [];
-      for (const v of TR.valves) {
-        const s = sValves + v.ds;
-        const casing = ins.addExtra(new THREE.Mesh(cylinder(.0105, -.036, .034, 36), makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .002 })));
-        const piston = ins.addExtra(new THREE.Mesh(cylinder(.0086, -.030, .028, 32), makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .002 })));
+      const up = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1));
+      const RL = .0062;
+      TR.valves.forEach((v, i) => {
+        const s = sValves + i * pl + PI / 2 * rq + dz / 2;     // the middle of the passage inside casing i
+        // a group whose +y is the piston's axis (buttons up the picture: local −z), set at the casing's lower port
+        const grp = new THREE.Group(); grp.quaternion.copy(up); ins.extras.add(grp);
+        const casing = new THREE.Mesh(cylinder(.0092, -.017, .066, 36), makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .002 }));
+        const piston = new THREE.Mesh(cylinder(.0078, .066, .074, 32), makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .002 }));
         piston.userData.nocut = true;
-        const stem = new THREE.Mesh(cylinder(.0022, .028, .052, 16), makeMat({ colA: PAL.neutral })); stem.userData.nocut = true;
-        const btn = new THREE.Mesh(cylinder(.0095, .052, .0575, 36), makeMat({ colA: PAL.neutral })); btn.userData.nocut = true;
-        piston.add(stem, btn); ins.meshes.push(stem, btn);
-        // the loop, under the plane of the wrap, legs toward +z (toward the leadpipe side)
-        const lc = loopCmds(v.loop, .0085);
-        const P = samplePath(lc, 1, -PI / 2);
+        const stem = new THREE.Mesh(cylinder(.0022, .074, .098, 16), makeMat({ colA: PAL.neutral })); stem.userData.nocut = true;
+        const btn = new THREE.Mesh(cylinder(.0095, .098, .1035, 36), makeMat({ colA: PAL.neutral })); btn.userData.nocut = true;
+        piston.add(stem, btn); grp.add(casing, piston);
+        for (const m of [casing, piston, stem, btn]) { ins.meshes.push(m); ins.extraMeshes.push(m); }
+        // the valve slide: below the casing, in the plane, its legs pointing down the picture (+z)
+        const P = samplePath(loopCmds(v.loop, RL), 1, -PI / 2);
         const lt = new Tube(P.s.length, 24);
-        const r = P.s.map(() => .0055), w = P.s.map(() => .0011);
-        lt.update(P, r, w, 0);
+        lt.update(P, P.s.map(() => .0048), P.s.map(() => .0011), 0);
         const loop = ins.addExtra(new THREE.Mesh(lt.geo, makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .004, wetW: .03 })));
         loop.userData.nocut = true;
-        ins.valveParts.push({ v, s, casing, piston, loop, Lloop: v.loop });
-      }
+        ins.valveParts.push({ v, s, grp, casing, piston, loop, Lloop: v.loop });
+      });
       ins.onUpdate = () => {
+        const z0 = ins.at(sValves).z;                // the return leg's level: the casings' lower ports
         for (const p of ins.valveParts) {
           const a = ins.at(p.s);
-          p.casing.position.set(a.x, 0, a.z); p.piston.position.set(a.x, p.piston.position.y, a.z);
-          // loop: start at casing centre, legs toward +z, x offsets ±0.0085 about the casing
-          p.loop.position.set(a.x - .0085, -.024, a.z);
+          p.grp.position.set(a.x, 0, z0); p.port = { x: a.x, z: z0 };
+          p.loop.position.set(a.x - RL, 0, z0 + .017);
         }
       };
       // lips (energy): two pads at the rim
@@ -165,16 +177,17 @@ export function trumpet() {
 }
 
 // ───────────────────────── trombone ─────────────────────────
-export const TB = { L: 2.70, pos: n => TB.L * (Math.pow(2, (n - 1) / 12) - 1) / 2 };      // slide travel for position n
+// slide travel for position n follows the acoustic length (2.97 m for 2.70 m of tube): 7th position 61.5 cm out
+export const TB = { L: 2.70, LA: 2.97, pos: n => TB.LA * (Math.pow(2, (n - 1) / 12) - 1) / 2 };
 export function trombone() {
   const Rc = .045, Rb = .11;
-  const fixed = .70 * 2 + PI * Rc + .12 + PI * Rb;
+  const gap = .32, fixed = .70 * 2 + PI * Rc + gap + PI * Rb;
   const rest = TB.L - fixed;
   const ins = new Instrument({
     name: 'trombone', ds: .006, M: 32, wall: .0013, yGround: -.108, dyeEdge: .01, wetW: .08,
     mp: { sr: 1.32, su: 1.28 }, params0: { d: 0 },
-    makeCmds: p => [S(.70 + p.d, { id: 'slideIn' }), A(PI * Rc, PI, { id: 'crook' }), S(.70 + p.d, { id: 'slideOut' }), S(.12), A(PI * Rb, PI, { id: 'tbow' }), S(rest, { id: 'bell' })],
-    lenMax: c => c.id === 'slideIn' || c.id === 'slideOut' ? c.len + .56 : c.len,
+    makeCmds: p => [S(.70 + p.d, { id: 'slideIn' }), A(PI * Rc, PI, { id: 'crook' }), S(.70 + p.d, { id: 'slideOut' }), S(gap), A(PI * Rb, PI, { id: 'tbow' }), S(rest, { id: 'bell' })],
+    lenMax: c => c.id === 'slideIn' || c.id === 'slideOut' ? c.len + .64 : c.len,
     boreFn: L => boreProfile({ L, r0: .0055, rb: .00695, leadLen: .10, cone: .25, F: .55, R: .108 }),
     build(ins) {
       // outer slide sleeves (control), riding over the inner slide tubes
@@ -253,22 +266,49 @@ export function horn() {
 }
 
 // ───────────────────────── B♭ tuba ─────────────────────────
+// 5.5 m. Mouthpiece and leadpipe at one end; the valve block runs across the instrument, in front of the wraps, its four
+// pistons parallel to the bell branch (the tuba's "up"). From the block the tube drops into four bows of growing radius,
+// then the big bottom bow, and the bell branch runs back to a 44 cm bell. About 1.06 m from the bottom bow to the bell rim.
+export const TU = { L: 5.50, R: .22, valves: { 1: 2, 2: 1, 3: 3, 4: 5 } };
+const ctrlMat = () => makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .002 });
 export function tuba() {
-  const L = 5.50;
-  const head = [S(.25, { id: 'lead' }), A(PI * .06, PI), S(.40, { id: 'valves' }), A(PI * .10, PI), S(.48), A(PI * .14, PI), S(.56), A(PI * .18, PI), S(.64), A(PI * .22, PI)];
-  const rest = L - sumLen(head);
+  const L = TU.L, nv = 4, sp = .046, lift = .09;
+  const vw = .03 + nv * sp;
+  const head = [S(.03, { id: 'lead0' }), S(.40, { id: 'lead' }), A(PI / 2 * .04, PI / 2), S(.03), S(vw, { id: 'valves' }), S(.03),
+    A(PI / 2 * .04, -PI / 2, { dy: -lift })];
+  const sV = sumLen(head.slice(0, 4));
+  const radii = [.07, .10, .13, .16], leg = .40, bowR = .22;
+  const wraps = [S(.20, { id: 'drop' })]; radii.forEach(r => { wraps.push(A(PI * r, PI)); wraps.push(S(leg)); });
+  const fixed = [...head, ...wraps, A(PI * bowR, PI, { id: 'bow' })];
+  const rest = L - sumLen(fixed);
   const ins = new Instrument({
-    name: 'tuba', ds: .009, M: 36, wall: .0016, yGround: -.225, dyeEdge: .02, wetW: .14,
-    mp: { sr: 1.9, su: 1.3 },
-    makeCmds: () => [...head.map(c => ({ ...c })), S(rest, { id: 'bell', dy: .16 })],
-    boreFn: L => boreProfile({ L, r0: .0075, rb: .0105, leadLen: .35, cone: 1.1, F: .9, R: .212 }),
+    name: 'tuba', ds: .009, M: 36, wall: .0016, yGround: -lift - .225, dyeEdge: .02, wetW: .14,
+    mp: { sr: 1.9, su: 1.05 },
+    makeCmds: () => [...fixed.map(c => ({ ...c })), S(rest, { id: 'bell' })],
+    boreFn: L => boreProfile({ L, r0: .0085, rb: .0095, leadLen: .45, cone: 3.6, F: .62, R: TU.R, gamma: .8 }),
     build(ins) {
-      ins.casings = [];
-      for (let i = 0; i < 4; i++) {
-        const m = ins.addExtra(new THREE.Mesh(cylinder(.0155, -.05, .05, 36), makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .002 })));
-        ins.casings.push(m);
-      }
-      ins.onUpdate = () => { ins.casings.forEach((m, i) => { const a = ins.at(.25 + PI * .06 + .08 + i * .06); m.position.set(a.x, 0, a.z); }); };
+      ins.valves = [];
+      // local −x is the bell's direction: the pistons point that way
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0));
+      const rc = .017, hc = .092, loopR = .014;
+      [1, 2, 3, 4].forEach((id, i) => {
+        const s = sV + .015 + sp / 2 + i * sp, real = L * (Math.pow(2, TU.valves[id] / 12) - 1), drawn = Math.min(.44, .1 + real * .2);
+        const grp = new THREE.Group(); grp.quaternion.copy(q); ins.extras.add(grp);
+        const casing = new THREE.Mesh(cylinder(rc, -hc * .45, hc * .55, 36), ctrlMat());
+        const piston = new THREE.Mesh(cylinder(rc * .8, hc * .55, hc * .55 + .008, 32), ctrlMat());
+        const stem = new THREE.Mesh(cylinder(.003, hc * .55 + .008, hc * .55 + .036, 16), ctrlMat());
+        const btn = new THREE.Mesh(cylinder(.0155, hc * .55 + .036, hc * .55 + .044, 36), ctrlMat());
+        piston.add(stem, btn); grp.add(casing, piston);
+        for (const m of [casing, piston, stem, btn]) { ins.meshes.push(m); ins.extraMeshes.push(m); }
+        const P = samplePath(loopCmds(drawn, loopR), 1, 0);
+        const lt = new Tube(P.s.length, 24);
+        lt.update(P, P.s.map(() => .0085), P.s.map(() => .0012), 0);
+        const loop = ins.addExtra(new THREE.Mesh(lt.geo, makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .004, wetW: .03 })));
+        ins.valves.push({ id, s, grp, loop });
+      });
+      ins.onUpdate = () => {
+        for (const v of ins.valves) { const a = ins.at(v.s); v.grp.position.set(a.x, a.y, a.z); v.loop.position.set(a.x, 0, a.z); }
+      };
     },
   });
   return ins;

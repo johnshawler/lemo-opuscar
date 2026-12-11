@@ -119,9 +119,12 @@ const lerp = (a, b, k) => a + (b - a) * k;
 
 // ───────────────────────── slide trombones ─────────────────────────
 // Slide travel for position n (1…7) on a tube of length L: the tube grows by twice the travel.
-export const travel = (L, n) => L * (Math.pow(2, (n - 1) / 12) - 1) / 2;
+// Positions follow the acoustic length (2.97 m for a 2.70 m B♭ tenor, HBSJ 2014), not the physical one:
+// that puts 7th position at 61.5 cm, against 613 mm measured.
+export const ACOUSTIC = 2.97 / 2.70;
+export const travel = (L, n) => ACOUSTIC * L * (Math.pow(2, (n - 1) / 12) - 1) / 2;
 // position (fractional) from travel d
-export const posOf = (L, d) => 1 + 12 * Math.log2(1 + 2 * d / L);
+export const posOf = (L, d) => 1 + 12 * Math.log2(1 + 2 * d / (ACOUSTIC * L));
 // bores: the 16th-century tenor sackbut (10 mm bore, 10 cm bell) and today's large-bore tenor (13.9 mm, 21.6 cm bell)
 export const BORE = {
   old: { r0: .0046, rb: .0050, cone: .15, F: .62, R: .050 },
@@ -227,10 +230,10 @@ export function slideTrombone(o) {
   return ins;
 }
 
-export const sackbut = () => slideTrombone({ name: 'sackbut', L: 2.70, m0: 0, sackbut: true, mp: { sr: 1.22, su: 1.2 } });
-export const tenor = (o = {}) => slideTrombone({ name: 'tenor', L: 2.70, m0: 0, valve: true, ...o });
-export const alto = () => slideTrombone({ name: 'alto', L: 2.70 / Math.pow(2, 5 / 12), sl: .52, Rc: .04, Rb: .09, m0: 0, mp: { sr: 1.18, su: 1.15 } });
-export const bass = () => slideTrombone({ name: 'bass', L: 2.70 * Math.pow(2, 5 / 12), sl: .86, Rc: .05, Rb: .13, m0: 0, mp: { sr: 1.45, su: 1.35 }, yGround: -.118 });
+export const sackbut = () => slideTrombone({ name: 'sackbut', L: 2.70, sl: .68, gap: .24, m0: 0, sackbut: true, mp: { sr: 1.22, su: 1.2 } });
+export const tenor = (o = {}) => slideTrombone({ name: 'tenor', L: 2.70, gap: .32, m0: 0, valve: true, ...o });
+export const alto = () => slideTrombone({ name: 'alto', L: 2.70 / Math.pow(2, 5 / 12), sl: .52, Rc: .04, Rb: .09, gap: .24, m0: 0, mp: { sr: 1.18, su: 1.15 } });
+export const bass = () => slideTrombone({ name: 'bass', L: 2.70 * Math.pow(2, 5 / 12), sl: .86, Rc: .05, Rb: .13, gap: .38, m0: 0, mp: { sr: 1.45, su: 1.35 }, yGround: -.118 });
 
 // ───────────────────────── slide trumpet (c. 1400) ─────────────────────────
 // a Z-folded trumpet whose whole body slides along one long mouthpipe: one tube telescopes, so the tube grows by the travel

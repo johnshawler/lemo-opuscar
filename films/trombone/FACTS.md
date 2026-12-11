@@ -19,13 +19,16 @@ Every claim the film makes in narration or on screen, where it comes from, and w
 | Lips buzz; the air column rings only at certain pitches (one ladder of harmonics) | Standard brass acoustics: a tube of fixed length sounds its harmonic series n × f1 |
 | Tenor in B♭: pedal B♭1 = 58.27 Hz; harmonics n = 2…6 are B♭2 117 Hz, F3 175 Hz, B♭3 233 Hz, D4 291 Hz, F4 350 Hz | Computed: n × 58.27 Hz (equal-tempered A = 440 Hz) |
 | Slide out by d, the tube grows by 2d | Geometry of the double slide: both legs lengthen |
-| Position 2: slide 8.0 cm, tube 16.1 cm | Computed: tube 2.70 m × (2^(1/12) − 1) = 0.161 m; slide = half of that |
+| Position 2: slide 8.8 cm, tube 17.6 cm | Computed from the B♭ tenor's acoustic length, 2.97 m (Campbell, Chick & Myers, *Acoustical Comparisons of Sackbuts and Trombones*, HBSJ 2014, https://www.historicbrass.org/images/hbj/hbj-2014/HBSJ_2014_JL01_005_Myers.pdf): 2.97 m × (2^(1/12) − 1) = 0.176 m; slide = half of that. The same rule puts 7th position at 61.5 cm, against 613 mm measured (TromboneChat, *Handslide length*, https://trombonechat.com/viewtopic.php?t=31742) |
 | Seven positions, each a semitone lower; together they fill E2 to F4 with no gaps | Computed: positions 1–7 × harmonics 2–6 |
 | Alto in E♭, 2.02 m; tenor in B♭, 2.70 m; bass in F, 3.60 m | Computed from the tenor: 2.70 m ÷ 2^(5/12) and × 2^(5/12) |
 
 ## Simplifications
 
-- The instruments are drawn whole (no section cut, as for the whole series), lying flat in one plane, their layouts simplified. Tube lengths are true at position 1; slide travels are computed from them.
+- The instruments are drawn whole (no section cut, as for the whole series), lying flat in one plane, their layouts simplified. A real bell section stands at slightly less than 90° to the slide (Brass Techniques and Pedagogy, https://pressbooks.palni.org/brasstechniquesandpedagogy/chapter/the-trombone/); the film lays it flat beside the slide so both read at once.
+- Tube lengths are the physical ones at position 1 (2.70 m for the tenor). Slide travels follow the acoustic length (2.97 m), which is what sets the real positions.
+- Proportions follow measured instruments: the tenor is drawn 1.19 m long, slide closed (Piering B♭/F, 1178 mm, St Cecilia's Hall 96095, https://collections.ed.ac.uk/stcecilias/record/96095), with a 70 cm slide (Bach outer tubes 679 mm); the sackbut 1.09 m long with a 68 cm slide (Schnitzer 1594, 1080 mm overall, 628 mm slide, St Cecilia's Hall 95933, https://collections.ed.ac.uk/stcecilias/record/95933).
+- The sackbut is given the tenor's 2.70 m of tube so the film can morph one into the other; a surviving Nuremberg tenor sounds about 2.58–2.61 m (Schnitzer 1594, c. 2583 mm).
 - The film grows the bell and bore in one move, from the sackbut's to today's. The instruments of 1808 and 1839 are drawn with the sackbut's bell and bore; real bells of that time were already somewhat wider.
 - The 1808 chord (C3, G3, E4) is an illustration of three trombones on their own harmonics, not Beethoven's voicing.
 - The F attachment's rotor, loop and trigger are a generic modern layout, not a model of Sattler's 1839 instrument.

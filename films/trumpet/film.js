@@ -40,7 +40,7 @@ const post = makePost(renderer, scene, camera, W, H, PAL, 2);
 const TT = tut(), NT = natural({ keys: true }), TP = trumpet();
 for (const i of [TT, NT, TP]) scene.add(i.group);
 const Z = { tut: .26, nat: -.26, trp: -.10 };
-const END = { x: -.52, tut: -.36, nat: -.10, trp: .20 };         // the ending: rims in line, three rows (overhead)
+const END = { x: -.44, tut: -.44, nat: -.18, trp: .12 };         // the ending: rims in line, three rows (overhead)
 function shadowA(ins, y, a = 1) { ins.ribMesh.material.uniforms.a.value = .16 * a * (1 - clamp(y / .35)); }
 // place by the rim: the mouthpiece's rim at world x = xr
 function putRim(ins, xr, cz, y = 0) { ins.inner.position.set(-ins.bbox.x0, 0, -ins.bbox.cz); ins.group.position.set(xr, y, cz); }
@@ -105,7 +105,7 @@ NT.update(1); NT.place(0, Z.nat); NT.group.updateMatrixWorld(true);
 const KEY1 = (() => { const a = NT.at(keyS(1)); return NT.world(a.x, a.y, a.z); })();
 const KEY3 = (() => { const a = NT.at(keyS(3)); return NT.world(a.x, a.y, a.z); })();
 TP.place(0, Z.trp); TP.group.updateMatrixWorld(true);
-const V2 = (() => { const p = TP.valveParts.find(p => p.v.id === 2); const a = TP.at(p.s); return TP.world(a.x, 0, a.z); })();
+const V2 = (() => { const p = TP.valveParts.find(p => p.v.id === 2); return TP.world(p.port.x, 0, p.port.z - .03); })();
 
 // ───────────────────────── camera ─────────────────────────
 const K = (t, el, az, d, x, y, z) => ({ t, el, az, d, x, y, z });
@@ -127,8 +127,8 @@ const CAMS = [
     K(57.6, 38, -10, .9, KEY3.x, 0, KEY3.z + .15),
   ],
   [ // shot 5: the modern trumpet lands; push in to the valves
-    K(57.6, 30, 6, 1.3, .06, 0, Z.trp + .15), K(60.0, 33, -4, 1.0, V2.x + .1, 0, V2.z + .1),
-    K(62.0, 36, -14, .62, V2.x + .07, 0, V2.z + .06), K(69.6, 37, -10, .6, V2.x + .07, 0, V2.z + .06),
+    K(57.6, 30, 6, 1.3, .06, 0, Z.trp + .15), K(60.0, 33, -4, 1.0, V2.x + .1, 0, V2.z + .07),
+    K(62.0, 36, -14, .74, V2.x + .08, 0, V2.z + .045), K(69.6, 37, -10, .72, V2.x + .08, 0, V2.z + .045),
   ],
   [ // shot 6: the whole trumpet, slow orbit, over the strip's seven rows
     K(69.6, 30, -16, 1.3, .14, 0, Z.trp + .13), K(79.2, 33, 10, 1.25, .14, 0, Z.trp + .13),
@@ -528,7 +528,7 @@ function valveRows(t) {
 }
 function titleBlock(t) {
   if (t < CUE.title) return;
-  const k = seg(t, CUE.title, CUE.title + 1.2), x = 112, yb = H - 64, w = 660;
+  const k = seg(t, CUE.title, CUE.title + 1.2), x = 112, yb = H - 134, w = 660;
   const rows = [['TITLE', 'The Trumpet', '600 28px Inter', PAL.ink], ['SHEET', '3 of the brass series · three answers to the gaps', '400 22px Inter', PAL.mid],
     ['SCALE', 'three trumpets to one scale', '400 22px Inter', PAL.mid], ['SYSTEMS', 'energy · transmission · control', '400 22px Inter', PAL.mid]];
   const rh = 54, y0 = yb - rows.length * rh;
@@ -605,11 +605,11 @@ function overlay(t, st) {
     txt('short2', 'the tube past the hole is out of play', 112, 764, F.line, PAL.mid, { alpha: k });
   }
   // shot 5: the valves
-  if (t >= 58.4 && t < 63.2) { const p = TP.valveParts[1], a = TP.at(p.s); label('valves', t, 58.5, 62.75, TP.world(a.x, .055, a.z), [560, 180], 'Valves', 'Stölzel and Blühmel, Prussian patent, 1818', PAL.ctrl, { align: 'right' }); }
-  if (t >= 62.6 && t < 66.7) { const p = TP.valveParts.find(q => q.v.id === 2), a = TP.at(p.s); label('loop', t, 62.7, 66.15, TP.world(a.x - .0085, -.024, a.z + .03), [460, 850], 'Valve slide', 'the detour: 8.8 cm more tube', PAL.trans); }
+  if (t >= 58.4 && t < 63.2) { const p = TP.valveParts[1]; label('valves', t, 58.5, 62.75, TP.world(p.port.x, 0, p.port.z - .1035), [560, 180], 'Valves', 'Stölzel and Blühmel, Prussian patent, 1818', PAL.ctrl, { align: 'right' }); }
+  if (t >= 62.6 && t < 66.7) { const p = TP.valveParts.find(q => q.v.id === 2); label('loop', t, 62.7, 66.15, TP.world(p.port.x - .0062, 0, p.port.z + .045), [460, 850], 'Valve slide', 'the detour: 8.8 cm more tube', PAL.trans); }
   valveRows(t);
   // shot 6: Périnet
-  if (t >= 73.0 && t < 79.0) { const p = TP.valveParts[0], a = TP.at(p.s); label('perinet', t, 73.2, 78.6, TP.world(a.x, .055, a.z), [700, 200], 'Piston valves, as used today', 'François Périnet, Paris, 1838', PAL.ctrl); }
+  if (t >= 73.0 && t < 79.0) { const p = TP.valveParts[0]; label('perinet', t, 73.2, 78.6, TP.world(p.port.x, 0, p.port.z - .1035), [700, 200], 'Piston valves, as used today', 'François Périnet, Paris, 1838', PAL.ctrl); }
   // ending
   endCaps(t);
   titleBlock(t);

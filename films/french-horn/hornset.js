@@ -130,23 +130,23 @@ const placeOn = (ins, m, s) => { const a = ins.at(s); m.position.set(a.x, a.y, a
 // ───────────────────────── coiled natural horns: a helix of quarter arcs, the bell leaving it on a tangent ─────────────────────────
 // mouthpiece at x = −mpLen heading +x; the coil turns CCW (toward −z) round a centre at z = −R0, rising `rise` per turn;
 // after nQ quarter turns a straight tail carries the flare out of the coil.
-function coilHorn({ name, L, lead, R0, nQ, rise, bore, yGround, mp, wall = .0011 }) {
+function coilHorn({ name, L, lead, R0, nQ, rise, bore, yGround, mp, wall = .0011, tailAng = 0 }) {
   const qLen = R0 * PI / 2, tail = L - lead - nQ * qLen;
   const ins = new Instrument({
     name, ds: .008, M: 32, wall, yGround, dyeEdge: .012, wetW: .1, mp,
-    makeCmds: () => [S(lead, { id: 'lead' }), ...Array.from({ length: nQ }, () => A(qLen, PI / 2, { dy: rise / 4 })), S(tail, { id: 'bell' })],
+    makeCmds: () => [S(lead, { id: 'lead' }), ...Array.from({ length: nQ }, () => A(qLen, PI / 2, { dy: rise / 4 })), tailAng ? A(tail, tailAng, { id: 'bell' }) : S(tail, { id: 'bell' })],
     boreFn: L => boreProfile({ L, ...bore }),
   });
   ins.coil = { R0, cx: 0, cz: -R0, nQ, tail };
   return ins;
 }
 
-// French hunting horn in D (trompe de chasse), late 1600s: 4.40 m (a horn in D: 3.70 m × 2^(3/12)) in one and a half wide
-// turns, a hoop about 84 cm across, worn over the shoulder and across the body; bell 22 cm, leaving the hoop on a tangent
-export const HUNT = { L: 4.40, f1: 36.71 };
+// French hunting horn in D (trompe de chasse), the Dauphine of 1729: 4.545 m in two and a half turns, a hoop about 50 cm
+// across (tube centre), worn over the shoulder and across the body; bell 25 cm, leaving the hoop on a tangent
+export const HUNT = { L: 4.545, f1: 36.71 };
 export function hunting() {
-  return coilHorn({ name: 'hunting', L: HUNT.L, lead: .08, R0: .42, nQ: 6, rise: .04, yGround: -.112, mp: { sr: .95, su: .95 },
-    bore: { r0: .0045, rb: .0055, leadLen: .10, cone: 1.0, F: .42, R: .11, gamma: .8 } });
+  return coilHorn({ name: 'hunting', L: HUNT.L, lead: .08, R0: .25, nQ: 10, rise: .032, yGround: -.125, tailAng: .75, mp: { sr: .95, su: .95 },
+    bore: { r0: .0045, rb: .0058, leadLen: .10, cone: 1.0, F: .40, R: .125, gamma: .8 } });
 }
 
 // hand horn: a natural horn in F, 3.70 m in three and a quarter turns; bell 28 cm
@@ -161,7 +161,7 @@ export function handHorn() {
 // the rotors, U-turns down onto the innermost wrap, spirals outward and the bell grows out of the last wrap. Here the hoop is
 // the B♭ horn (2.77 m = 3.70 m ÷ 2^(5/12)); the F coil (0.93 m, two turns inside the hoop) is the rest of the F horn.
 // The thumb rotor sends the air through the F coil (up: F horn, 3.70 m) or past it (pressed: B♭ horn, 2.77 m).
-export const DH = { LB: 2.77, LF: 3.70, f1F: 43.65, f1B: 58.27, a: .06, Rl: .225, phi1: PI / 3, rt: .045, dy: .034, r0: .12, pitch: .028, W: 1.75,
+export const DH = { LB: 2.77, LF: 3.70, f1F: 43.65, f1B: 58.27, a: .06, Rl: .19, phi1: PI / 3, rt: .045, dy: .034, r0: .12, pitch: .028, W: 1.75,
   dIn: .075, valves: .10, bellS: .20, bellK: .5 };
 export const ROTORS = [{ id: 1, semi: 2, i: 0 }, { id: 2, semi: 1, i: 1 }, { id: 3, semi: 3, i: 2 }];
 export function doubleHorn() {

@@ -1,6 +1,6 @@
 // The Tuba (90 s), fifth of the brass series. One timeline (timeline.js) drives picture, sound events and subtitles.
-// A serpent of the late 1500s draws itself on: 2.4 m of wooden tube, bent so the fingers reach six holes. Lips buzz, the air
-// column rings, its length sets the note, read on a ruler in metres: open a hole and the column ends there, the note rises.
+// A serpent of the late 1500s draws itself on: 2.2 m of wooden tube, bent so the fingers reach six holes. Lips buzz, the air
+// column rings, its length sets the note, read on a ruler in metres: open a hole and the column ends near it, the note rises.
 // The ophicleide (Paris, 1821) puts keys over wide holes; Berlioz gives it the Dies irae. The bass tuba (Berlin, 1835) adds
 // tube with valves instead. Today's tuba, 5.5 m with a wide bore, sounds its lowest rung, the pedal; between the pedal and the
 // next rung lies an octave, read as a staircase of tube lengths: three valves fill six of its steps, the fourth the rest.
@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { makePost } from './post.js';
 import { makeMat } from './mat.js';
 import { ellipsoid } from './geo.js';
-import { PAL, serpent, ophicleide, tubaB, tubaF, holeS, SERP, OPH, TUBA, TUBF } from './tubaset.js';
+import { PAL, serpent, ophicleide, tubaB, tubaF, holeS, keyS, SERP, OPH, TUBA, TUBF } from './tubaset.js';
 import { FULL, VO, CUE, SLOW, CAM_CUTS, ROWS } from './timeline.js';
 
 THREE.ColorManagement.enabled = false;
@@ -46,7 +46,7 @@ SE.tag = 'SE'; OP.tag = 'OP'; TF.tag = 'TF'; TB.tag = 'TB';
 for (const i of [SE, OP, TF, TB]) scene.add(i.group);
 TF.group.rotation.y = PI / 2;                                  // the tubas stand bell up (on screen)
 TB.group.rotation.y = -PI / 2;
-const END = { z: .0, se: -1.0, sez: -.07, op: .05, tb: .93 };           // the ending: three basses in a row (overhead)
+const END = { z: .0, se: -.98, sez: -.07, op: -.2, tb: .78 };           // the ending: three basses in a row (overhead)
 function shadowA(ins, y, a = 1) { ins.ribMesh.material.uniforms.a.value = .16 * a * (1 - clamp(y / .35)); }
 const setDye = (m, front, colB, back = 0) => { const u = m.material.uniforms; u.front.value = front; if (colB) u.colB.value.copy(colB); u.back.value = back; };
 
@@ -70,18 +70,23 @@ const noteAt = (t, ins) => { let r = null; for (const o of NOTES) if ((!ins || o
 
 // serpent hole i (0…5) is open from its scale note until the holes close again
 const serpOpen = (i, t) => ss(seg(t, CUE.scale[i + 1].t - .12, CUE.scale[i + 1].t)) * (1 - ss(seg(t, CUE.closeAll[0] + i * .06, CUE.closeAll[0] + i * .06 + .25)));
-function serpColumn(t) {      // where the column ends: at the open hole nearest the mouthpiece
+function serpColumn(t) {      // where the column ends: the length its note needs, past the open hole nearest the mouthpiece
   let s = SERP.L;
   SERP.holes.forEach((k, i) => { const o = serpOpen(i, t); if (o > 0) s = lerp(s, holeS(SERP.L, k), o); });
   return s;
 }
-// ophicleide key k (1…9) is open during its notes
-function keyOpen(k, t) {
+// the serpent's hole opened last (nearest the mouthpiece), or −1
+const serpCur = t => { let c = -1; SERP.holes.forEach((k, i) => { if (serpOpen(i, t) > .5) c = i; }); return c; };
+// ophicleide key n (1…9): key 1 stands open; key n ≥ 2 is open during the notes k = n − 1 semitones above C
+function keyOpen(n, t) {
+  if (n === 1) return 1;
   let a = 0;
-  for (const o of NOTES) if (o.ins === 'OP' && o.k === k) a = Math.max(a, ss(seg(t, o.t - .1, o.t)) * (1 - ss(seg(t, o.t + o.d - .02, o.t + o.d + .1))));
+  for (const o of NOTES) if (o.ins === 'OP' && o.k === n - 1) a = Math.max(a, ss(seg(t, o.t - .1, o.t)) * (1 - ss(seg(t, o.t + o.d - .02, o.t + o.d + .1))));
   return a;
 }
-function opColumn(t) { let s = OPH.L; for (let k = 1; k <= 9; k++) { const o = keyOpen(k, t); if (o > 0) s = lerp(s, holeS(OPH.L, k), o); } return s; }
+function opColumn(t) { let s = OPH.Lc; for (let n = 2; n <= 9; n++) { const o = keyOpen(n, t); if (o > 0) s = lerp(s, keyS(n), o); } return s; }
+// the key where the column ends now (the open key nearest the mouthpiece), 1…9
+const opCur = t => { let c = 1; for (let n = 2; n <= 9; n++) if (keyOpen(n, t) > .5) c = n; return c; };
 // tuba valves
 const tfPress = (id, t) => { let a = 0; for (const p of CUE.press) if (p.v === id) a = Math.max(a, ss(seg(t, p.t - .08, p.t + .04)) * (1 - ss(seg(t, p.up, p.up + .12)))); return a; };
 function tbPress(id, t) {
@@ -106,14 +111,14 @@ const R = (P, az, k) => ({ x: P.x + k * Math.cos(deg(az)), z: P.z - k * Math.sin
 const KR = (t, el, az, d, P, k, y = 0) => { const q = R(P, az, k); return K(t, el, az, d, q.x, y, q.z); };
 const CAMS = [
   [ // shot 1: the serpent draws itself on; slow orbit
-    KR(0, 42, 14, 2.9, SEC, .62), KR(13.5, 38, 2, 2.8, SEC, .6),
+    KR(0, 42, 14, 2.6, SEC, .34), KR(13.5, 38, 2, 2.5, SEC, .32),
   ],
   [ // shot 2: close on the mouthpiece, then pull out over the holes
     K(13.5, 22, -32, .46, RIMS.x + .05, 0, RIMS.z), K(17.4, 23, -28, .44, RIMS.x + .055, 0, RIMS.z),
-    KR(19.2, 44, 6, 2.55, SEC, .55), KR(27.5, 42, 12, 2.5, SEC, .55),
+    KR(19.2, 44, 6, 2.35, SEC, .3), KR(27.5, 42, 12, 2.3, SEC, .3),
   ],
   [ // shot 3: the ophicleide lands; push in on the keys
-    KR(27.5, 36, -8, 3.6, SEC, .62), KR(34.0, 38, 4, 3.3, SEC, .56), KR(46.0, 36, 10, 3.25, SEC, .56),
+    KR(27.5, 36, -8, 3.2, SEC, .5), KR(34.0, 38, 4, 2.95, SEC, .45), KR(46.0, 36, 10, 2.9, SEC, .45),
   ],
   [ // shot 4: the bass tuba in F lands; push in on the valves
     KR(46.0, 34, -6, 3.3, SEC, .5), KR(52.0, 40, 6, 2.75, SEC, .38), KR(58.0, 42, 10, 2.65, SEC, .38),
@@ -194,7 +199,7 @@ function sceneAt(t) {
     SE.holes.forEach((h, i) => {
       h.grp.visible = end || dk > h.s;
       h.open = end ? 0 : serpOpen(i, t);
-      const cur = !end && h.open > .5 && Math.abs(col - h.s) < .01;
+      const cur = !end && i === serpCur(t);
       for (const m of [h.rim, h.cover]) setDye(m, hk > .02 ? 99 : -1, cur ? COL.accent : COL.ctrl);
       const pulse = !end && t > CUE.sixHoles && t < CUE.sixHoles + 1.2 ? Math.sin(seg(t, CUE.sixHoles + i * .12, CUE.sixHoles + i * .12 + .4) * PI) : 0;
       h.cover.scale.setScalar(1 + .5 * pulse);
@@ -221,12 +226,13 @@ function sceneAt(t) {
   OP.group.visible = opVis;
   if (opVis) {
     if (!end) { const y = landY(t, CUE.opLand); OP.place(0, 0, y); shadowA(OP, y); } else { OP.place(END.op, END.z); shadowA(OP, 0); }
-    const col = end ? OP.L : opColumn(t);
-    setDye(OP.mpMesh, 99, COL.energy); setDye(OP.mesh, col < OP.L - .01 ? col : 99, COL.trans);
+    const col = opColumn(t);
+    setDye(OP.mpMesh, 99, COL.energy); setDye(OP.mesh, col, COL.trans);
     const kd = end ? 1 : seg(t, ...CUE.keysDye);
+    const cn = opCur(t), sounding = !end && noteAt(t, 'OP');
     OP.holes.forEach((h, i) => {
-      h.open = end ? 0 : keyOpen(h.k, t);
-      const cur = h.open > .5;
+      h.open = end ? (h.n === 1 ? 1 : 0) : keyOpen(h.n, t);
+      const cur = sounding && h.n === cn;
       const ki = clamp(kd * 9 - i * .9);         // the keys take their colour one after another, bell end first
       for (const m of [h.rim, h.cover, ...h.pivot.children, h.grp.userData.post]) setDye(m, ki > .5 ? 99 : -1, cur ? COL.accent : COL.ctrl);
     });
@@ -374,8 +380,8 @@ function ruler(t, st) {
   let L = SERP.L, col = SERP.L, add = 0, ticks = [], curTick = -1, ins = 'SE';
   if (t >= CAM_CUTS[1]) { ins = 'OP'; L = lerp(SERP.L, OPH.L, ss(seg(t, ...CUE.opLand))); col = st.opCol ?? L; }
   else col = st.seCol ?? L;
-  if (t < CAM_CUTS[1]) { ticks = SERP.holes.map(kk => holeS(SERP.L, kk)); curTick = col < SERP.L - .01 ? ticks.findIndex(s => Math.abs(s - col) < .01) : -1; }
-  else if (t < CAM_CUTS[2]) { ticks = OPH.keys.map(kk => holeS(OPH.L, kk)); curTick = col < OPH.L - .01 ? ticks.findIndex(s => Math.abs(s - col) < .01) : -1; }
+  if (t < CAM_CUTS[1]) { ticks = SERP.at; curTick = serpCur(t); }
+  else if (t < CAM_CUTS[2]) { ticks = OPH.keys.map(keyS); curTick = noteAt(t, 'OP') ? opCur(t) - 1 : -1; }
   if (t >= CAM_CUTS[2]) { ins = 'TF'; L = lerp(OPH.L, TUBF.L, eio(seg(t, CAM_CUTS[2], CAM_CUTS[2] + .9))); col = L; add = st.tfAdd || 0; ticks = []; }
   if (t >= CAM_CUTS[3]) { ins = 'TB'; L = lerp(TUBF.L, TUBA.L, eio(seg(t, CUE.tbLand[0] + .3, CUE.tbLand[1] + .5))); col = L; add = 0; }
   const wb = (mx(L) - RP.x0) * k;
@@ -469,8 +475,8 @@ function titleBlock(t) {
 }
 // the ending: one caption under each bass
 const ENDCAP = [
-  [SE, 'Late 1500s', '2.4 m · six finger holes'],
-  [OP, '1821', '2.4 m · keys over wide holes'],
+  [SE, 'Late 1500s', '2.2 m · six finger holes'],
+  [OP, '1821', '2.5 m · keys over wide holes'],
   [TB, 'Today', '5.5 m · four valves'],
 ];
 const MW = new THREE.Vector3();
@@ -529,7 +535,7 @@ function overlay(t, st) {
   // shot 5: today's tuba
   if (t >= 58.8 && t < 63.6) label('tb', t, 59.0, 63.2, ptW(TB, TB.L * .8, .03), [180, 230], 'Tuba in B♭', 'today · 5.5 m of tube', PAL.trans);
   if (t >= CUE.bore - .2 && t < 66.2) label('bore', t, CUE.bore, 65.8, ptW(TB, TB.L - .28, .0), [760, 860], 'Wide bore', '2 cm at the valves, 44 cm at the bell', PAL.trans);
-  if (t >= CUE.v4 - .2 && t < 80.3) { const v = TB.valves[3], a = TB.at(v.s); label('v4', t, CUE.v4, 79.9, TB.world(a.x, .1, a.z), [760, 860], 'Fourth valve', 'five steps down', v.press > .5 ? PAL.accent : PAL.ctrl); }
+  if (t >= CUE.v4 - .2 && t < 80.3) { const v = TB.valves[3], a = TB.at(v.s); label('v4', t, CUE.v4, 79.9, TB.world(a.x - .07, a.y + .02, a.z), [760, 860], 'Fourth valve', 'five steps down', v.press > .5 ? PAL.accent : PAL.ctrl); }
   // ending
   endCaps(t);
   titleBlock(t);

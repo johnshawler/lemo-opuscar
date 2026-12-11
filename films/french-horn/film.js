@@ -1,5 +1,5 @@
 // The French Horn (90 s), fourth of the brass series. One timeline (timeline.js) drives picture, sound events and subtitles.
-// A French hunting horn of the 1680s draws itself on: over four metres of tube, its bell pointing back. Lips buzz, the air
+// A French hunting horn of the 1720s draws itself on: over four metres of tube, its bell pointing back. Lips buzz, the air
 // rings on a ladder of notes, read on an octave spiral (one turn = one octave): low down the rungs are far apart, near the top
 // they crowd together, and the hunting calls live up there. Then three ways to steer a long tube: a hand in the bell bends a
 // note into the gap below it (Dresden, c. 1750); a rotor adds a loop and the whole ladder turns down (1814, 1830s); a thumb
@@ -46,7 +46,7 @@ const NHROT = -3 * PI / 4;                                   // the hand horn tu
 NH.group.rotation.y = NHROT;
 const DBROT = -PI / 2;                                          // the modern horn's bell faces left (back), in profile
 DB.group.rotation.y = DBROT;
-const END = { z: -.12, hu: -.62, nh: .205, db: .80 };          // the ending: three horns in a row (overhead)
+const END = { z: -.12, hu: -.74, nh: .14, db: .86 };          // the ending: three horns in a row (overhead)
 function shadowA(ins, y, a = 1) { ins.ribMesh.material.uniforms.a.value = .16 * a * (1 - clamp(y / .35)); }
 const setDye = (m, front, colB, back = 0) => { const u = m.material.uniforms; u.front.value = front; if (colB) u.colB.value.copy(colB); u.back.value = back; };
 
@@ -124,11 +124,11 @@ const R = (P, az, k) => ({ x: P.x + k * Math.cos(deg(az)), z: P.z - k * Math.sin
 const KR = (t, el, az, d, P, k) => { const q = R(P, az, k); return K(t, el, az, d, q.x, 0, q.z); };
 const CAMS = [
   [ // shot 1: the hunting horn draws itself on; slow orbit
-    K(0, 36, 16, 2.95, .2, 0, .05), K(11.2, 31, 4, 2.85, .2, 0, .05),
+    K(0, 36, 16, 2.35, .14, 0, .04), K(11.2, 31, 4, 2.25, .14, 0, .04),
   ],
   [ // shot 2: close on the mouthpiece, then pull out: the horn left, the spiral right
     K(11.2, 24, -36, .32, RIMH.x + .04, 0, RIMH.z), K(14.6, 25, -32, .31, RIMH.x + .045, 0, RIMH.z),
-    KR(16.4, 34, -6, 3.1, HUO, .62), KR(28.8, 33, 4, 3.05, HUO, .62),
+    KR(16.4, 34, -6, 2.6, HUO, .3), KR(28.8, 33, 4, 2.55, HUO, .3),
   ],
   [ // shot 3: the hand horn lands; push in to its bell; the hand
     KR(28.8, 30, 20, 1.8, HUC, .34), K(31.4, 25, 33, 1.42, .16, .06, .035),
@@ -142,7 +142,7 @@ const CAMS = [
     KR(64.0, 38, -14, 1.55, HUC, .34), KR(79.2, 36, 6, 1.5, HUC, .34),
   ],
   [ // shot 6: overhead, the three horns to one scale; rise
-    K(79.2, 78, 0, 3.6, .02, 0, END.z + .16), K(85.6, 79, 0, 3.65, .02, 0, END.z + .17), K(90.5, 80, 0, 3.7, .02, 0, END.z + .18),
+    K(79.2, 78, 0, 3.6, .06, 0, END.z + .16), K(85.6, 79, 0, 3.65, .06, 0, END.z + .17), K(90.5, 80, 0, 3.7, .06, 0, END.z + .18),
   ],
 ];
 const CAMKEYS = ['el', 'az', 'd', 'x', 'y', 'z'];
@@ -464,7 +464,7 @@ function bellArrow(t) {
 }
 function titleBlock(t) {
   if (t < CUE.title) return;
-  const k = seg(t, CUE.title, CUE.title + 1.2), x = 112, yb = H - 64, w = 660;
+  const k = seg(t, CUE.title, CUE.title + 1.2), x = 112, yb = H - 134, w = 660;
   const rows = [['TITLE', 'The French Horn', '600 28px Inter', PAL.ink], ['SHEET', '4 of the brass series · steering a long tube', '400 22px Inter', PAL.mid],
     ['SCALE', 'three horns to one scale', '400 22px Inter', PAL.mid], ['SYSTEMS', 'energy · transmission · control', '400 22px Inter', PAL.mid]];
   const rh = 54, y0 = yb - rows.length * rh;
@@ -480,7 +480,7 @@ function titleBlock(t) {
 }
 // the ending: one caption under each horn
 const ENDCAP = [
-  [HU, '1680s', '4.4 m · calls, up high'],
+  [HU, '1720s', '4.5 m · calls, up high'],
   [NH, 'c. 1750', '3.7 m · the hand fills the gaps'],
   [DB, 'Today', '3.7 m or 2.8 m · two horns in one'],
 ];
@@ -514,7 +514,7 @@ function endCaps(t) {
 
 function overlay(t, st) {
   g.clearRect(0, 0, W, H); TX = [];
-  fig(t, .3, 10.9, 'FIG. 1 · HUNTING HORN, FRANCE, 1680s');
+  fig(t, .3, 10.9, 'FIG. 1 · HUNTING HORN, FRANCE, 1720s');
   fig(t, 11.5, 28.5, 'FIG. 2 · LIPS, AIR AND A LADDER OF NOTES');
   fig(t, 29.1, 47.7, 'FIG. 3 · THE HAND HORN, c. 1750');
   fig(t, 48.3, 63.7, 'FIG. 4 · THE ROTARY VALVE, VIENNA, 1830s');
@@ -524,8 +524,8 @@ function overlay(t, st) {
   // shot 1: the hunting horn
   if (t >= 1.0 && t < 11.2) {
     const b = HU.at(HU.L * .42);
-    label('hunt', t, 1.2, 6.9, HU.world(b.x, .01, b.z), [1240, 250], 'Hunting horn', 'trompe de chasse · France, 1680s', PAL.trans);
-    readout('len', t, CUE.len, 10.7, 1276, 690, 'TUBE', '4.4 m', 'coiled to sit over a shoulder');
+    label('hunt', t, 1.2, 6.9, HU.world(b.x, .01, b.z), [1240, 250], 'Hunting horn', 'trompe de chasse · France, 1720s', PAL.trans);
+    readout('len', t, CUE.len, 10.7, 1276, 690, 'TUBE', '4.5 m', 'coiled to sit over a shoulder');
     label('bell', t, CUE.back, 10.7, BELLH, [560, 140], 'Bell', 'points back, past the rider', PAL.trans, { align: 'right' });
   }
   bellArrow(t);

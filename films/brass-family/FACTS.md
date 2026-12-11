@@ -11,10 +11,16 @@
 | A semitone is 6 % more tube | 2^(1/12) − 1 = 5.95 % | equal temperament |
 | Valve 2 adds 8.8 cm | 1.48 m × 5.95 % = 8.8 cm | derivation |
 | Valve 2 = 1 semitone, valve 1 = 2, valve 3 = 3; seven lengths | combinations open, 2, 1, 1+2, 2+3, 1+3, 1+2+3 | [Wikipedia, Trumpet](https://en.wikipedia.org/wiki/Trumpet) (eight combinations, seven distinct lengths); [Yamaha, The structure of the trumpet](https://www.yamaha.com/en/musical_instrument_guide/trumpet/mechanism/mechanism002.html) |
-| Trombone: seven positions, a semitone apart | position n: slide out 2.70 m × (2^((n−1)/12) − 1) / 2; position 7: +1.12 m of tube, slide out 56 cm | derivation (the slide adds twice its travel) |
+| Trombone: seven positions, a semitone apart | position n: slide out 2.97 m × (2^((n−1)/12) − 1) / 2, from the B♭ tenor's acoustic length; position 7: slide out 61.5 cm, +1.23 m of tube | acoustic length 2969 mm: Campbell, Chick & Myers, [HBSJ 2014](https://www.historicbrass.org/images/hbj/hbj-2014/HBSJ_2014_JL01_005_Myers.pdf); 7th position measured at 613 mm: [TromboneChat, Handslide length](https://trombonechat.com/viewtopic.php?t=31742); the slide adds twice its travel |
 | The chord | tuba B♭1 (n = 2), trombone D4 (n = 5), horn F4 (n = 8), trumpet B♭4 (n = 4) | each tube's own harmonic series |
 
 Simplifications: the "added tube" column adds the loop lengths; real valve combinations play slightly flat, because
 the combined loop is a little short of what the longer tube needs ([Acoustics Today, 2016](https://acousticstoday.org/issues/2016AT/2016Winter/files/basic-html/page38.html)),
 which players correct with slides. The acoustic picture (lip motion, standing waves) is slowed ×1/200, as stated on screen.
 Bore profiles (mouthpiece, cylindrical and conical parts, bell flare) are drawn from typical shapes, not one maker's drawings.
+
+Proportions and layouts, from measured instruments (sources in `reports/Brass instrument model reference.md` of the series):
+- Trumpet: about 48 cm from the rim to the back bow (a B♭ trumpet bell blank is 479 mm: [Votaw Tool](https://votawtool.com/products/trumpet-bell)), a 12.3 cm bell ([Yamaha YTR-8335S](https://usa.yamaha.com/products/musical_instruments/winds/trumpets/bb_trumpets/ytr-8335s/specs.html)). Seen from the player's right: the leadpipe runs forward to the main tuning slide, the air returns through valves 3, 2, 1 to the bell bow, and the bell pipe runs forward on top. The pistons stand in the plane of the wrap, with their valve slides below.
+- Trombone: 1.19 m long with the slide closed (Piering B♭/F, 1178 mm, [St Cecilia's Hall 96095](https://collections.ed.ac.uk/stcecilias/record/96095)), a 70 cm slide. A real bell section stands at slightly less than 90° to the slide; here it lies flat beside it.
+- Tuba: a B♭ tuba about 1.06 m from the bottom bow to a 44 cm bell, the four pistons parallel to the bell branch, in front of the wraps (Yamaha YBB-321 layout). The valve loops are drawn shorter than their real lengths.
+- Horn: a single horn in F, its hoop drawn about 38 cm across, a little larger than a real one, so its 2½ wraps stay legible.

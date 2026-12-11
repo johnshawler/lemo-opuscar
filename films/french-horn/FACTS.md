@@ -6,8 +6,8 @@ Every claim the film makes in narration or on screen, where it comes from, and w
 
 | On screen / narration | Source |
 |---|---|
-| By the 1680s, French hunters rode with a horn coiled over the shoulder (*trompe de chasse*, France, 1680s) | Horn Matters, "The Horn Before 1750" (https://hornmatters.com/?p=24906): the large hooped hunting horn appears in France in the later 17th century; Count Franz Anton von Sporck heard it there in 1680–82 and took it home to Bohemia. Wikipedia, *Natural horn* (https://en.wikipedia.org/wiki/Natural_horn) |
-| Over four metres of tube; the readout says 4.4 m | Computed for a horn in D, three semitones below the horn in F: 3.70 m × 2^(3/12) = 4.40 m. The Met, *Trompe de Chasse in D* (https://metmuseum.org/art/collection/search/503547) |
+| By the 1720s, French hunters rode with a horn coiled over the shoulder (*trompe de chasse*, France, 1720s) | French Wikipedia, *Trompe de chasse* (https://fr.wikipedia.org/wiki/Trompe_de_chasse): the large-hooped *Dampierre* (1723) and the *Dauphine* (1729), the court's official horn from 1729, worn over the shoulder on horseback. Earlier hooped horns, such as the 1680 model of Louis XIV's hunt, were smaller and shorter (2.27 m in C). Horn Matters, "The Horn Before 1750" (https://hornmatters.com/?p=24906); Wikipedia, *Natural horn* (https://en.wikipedia.org/wiki/Natural_horn) |
+| Over four metres of tube; the readout says 4.5 m | French Wikipedia, *Trompe de chasse*: every trompe in D, from the *Dauphine* on, has 4.545 m of tube. The Met, *Trompe de Chasse in D* (https://metmuseum.org/art/collection/search/503547). The model: 4.545 m in two and a half turns, a hoop about 50 cm across, a 25 cm bell (bells of trompes measure about 24–28.5 cm: Périnet catalogue, https://perinet.fr/wp-content/uploads/2025/05/Catalogue-Perinet-WEB.pdf; the Met, *Hunting horn in D*, https://www.metmuseum.org/art/collection/search/501694) |
 | The bell points back, past the rider | The hoop is worn over the shoulder with the bell behind the player: see the hunting horns in R. J. Martz, *Hunting horns* (https://www.rjmartz.com/Horns/Index-HuntingHorns.html) and F. Gétreau, "La trompe dans les arts visuels" (https://halshs.archives-ouvertes.fr/halshs-01098688v1/file/G%C3%A9treau_La%20trompe%20dans%20les%20arts%20visuels.pdf) |
 | Lips buzz (energy); the air column rings (transmission) on a ladder of notes | Standard brass acoustics: a tube of fixed length sounds (close to) a harmonic series n × f1 |
 | Ladder of the horn in D: n × 36.7 Hz; of the horn in F: n × 43.7 Hz | D1 = 36.7 Hz, F1 = 43.7 Hz (equal temperament, A4 = 440 Hz) |
@@ -29,9 +29,10 @@ Every claim the film makes in narration or on screen, where it comes from, and w
 ## Simplifications
 
 - The instruments are drawn whole (no section cut, as for the whole series), their layouts simplified.
-- The hunting horn is drawn with 1.5 wide turns, after early-18th-century horns such as the Dampierre type (c. 1723); the 1680s horns are known mostly from pictures, and the later *Dauphine* (1729) has 2.5 turns.
+- The hunting horn is drawn as a *Dauphine* (1729): 2.5 turns of 4.545 m. Sources disagree on its hoop (about 60 cm in the 1700s, 48 cm inside on modern copies); the model's is 50 cm at the tube's centre.
 - The ladders are idealised harmonic series; real horns' rungs are slightly out of line, and the lowest rung is hardly playable.
 - The hand's effect is simplified: closing it partly lowers a note into the gap below; fully stopped notes, which behave differently, are not shown.
 - The lips and the air are shown slowed ×1/100 (stated on screen); the standing waves drawn in the tube are schematic.
 - The rotor loops are drawn shorter than real; the F coil is drawn as one turn above the hoop.
+- The double horn's proportions follow a Kruspe-wrap horn: body coil about 34 cm across (Thomann gives about 32.5 cm: https://www.thomann.de/be/onlineexpert_page_french_horns_construction_and_features.html), bell 30.6 cm (Conn 8D: 31.1 cm, https://connselmer.com/instruments/horns/conn-connstellation-double-horn-in-f-bb-8d), about 56 cm from the bell rim to the far side of the coil; the thumb rotor comes before rotors 1–3 in the air's path, nearest the player, as on a Kruspe (Horn Matters, https://www.hornmatters.com/2011/06/from-the-mailbag-kruspe-or-geyer-which-is-better/). Drawn flat, it is wider than a real horn (48 cm against about 42 cm).
 - All horns are voiced with the same sampled modern horn (hand notes darkened and bent in pitch), not recordings of those instruments.

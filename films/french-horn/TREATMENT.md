@@ -20,7 +20,7 @@ Not the earlier episodes: no unwinding (*The Brass Family*), no pitch-grid colum
 
 A coil of tube made for the hunt becomes the orchestra's most treacherous instrument, and players spend three centuries learning to steer it: with a hand, with rotors, and with a second, shorter horn hidden inside the first.
 
-- **Setup**: the French hunting horn of the 1680s, over four metres of tube coiled to sit over the shoulder, its bell pointing back past the rider. Lips buzz, the air rings; the ladder drawn on the spiral; near the top the rungs crowd together. A hunting call on the open rungs.
+- **Setup**: the French hunting horn of the 1720s, over four metres of tube coiled to sit over the shoulder, its bell pointing back past the rider. Lips buzz, the air rings; the ladder drawn on the spiral; near the top the rungs crowd together. A hunting call on the open rungs.
 - **The hand** (Dresden, around 1750, the technique credited to Anton Hampel): the hand goes into the bell; closing it bends a note down into the gap; veiled, but there. Mozart's four horn concertos were written for this hand horn.
 - **The rotor** (Stölzel's valve horn, 1814; rotary valves, Vienna, 1830s): a quarter turn sends the air round an extra loop; the whole ladder turns down.
 - **Two horns in one** (Gumpert and Kruspe, 1897): the thumb valve switches 3.7 m of tube for 2.8 m; on the B♭ side the high rungs sit further apart.

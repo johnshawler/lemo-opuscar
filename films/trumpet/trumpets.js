@@ -83,7 +83,8 @@ class Instrument {
     for (let i = 0; i < P.s.length; i++) { const b = bore(P.s[i]); rO.push(b + this.wall); wl.push(this.wall); }
     this.rO = rO;
     this.tube.update(P, rO, wl, 0);
-    this.rib.update(P, rO.map(r => r * 1.35 + .004), this.yGround, [.004, .006]);
+    // the shadow strip: narrower where an instrument asks (tight bends inside valve casings would fold it)
+    this.rib.update(P, rO.map((r, i) => this.ribW ? this.ribW(P.s[i], r) : r * 1.35 + .004), this.yGround, [.004, .006]);
     // bounding box of the path (centre used for the pose)
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (let i = 0; i < P.s.length; i++) { const r = rO[i]; x0 = Math.min(x0, P.x[i] - r); x1 = Math.max(x1, P.x[i] + r); z0 = Math.min(z0, P.z[i] - r); z1 = Math.max(z1, P.z[i] + r); }
@@ -147,19 +148,20 @@ export function tut() {
 }
 
 // ───────────────────────── natural trumpet in D (after a 17th-century Nuremberg trumpet) ─────────────────────────
-// 2.08 m of tube folded into a loop: mouthpipe yard forward, first bow, middle yard back, second bow, bell yard forward
-// (inside the loop, beside the mouthpipe), a ball on the bell yard, a garland at the bell. Winds from straight (w = 0) to the
+// 2.08 m of tube folded into a loop about 70 cm long (80 cm with the mouthpiece): mouthpipe yard forward, first bow, middle
+// yard back, second bow, bell yard forward past the first bow, beside the mouthpipe and raised over it (on a real trumpet
+// the two lie side by side), a ball on the bell yard, a garland at the bell. Bows 2–3 cm in radius, bell 10.6 cm. Winds from straight (w = 0) to the
 // loop (w = 1): the fold of the 1400s. Optional keys (the keyed trumpet, 1796): five holes on the bell yard, each the ideal
 // length for 1…5 semitones up (s = L · 2^(−k/12)), with a pad, a lever and a touch-piece.
-export const NAT = { L: 2.08, a: .56, R1: .055, R2: .04, f1: 73.42 };
+export const NAT = { L: 2.08, R1: .032, R2: .022, e: .04, p: .08, lift: .016, f1: 73.42 };
 export const keyS = k => NAT.L * Math.pow(2, -k / 12);
 export function natural({ keys = false } = {}) {
-  const { L, a, R1, R2 } = NAT;
-  const m = (L - a - PI * R1 - PI * R2 - .235) / 2, b = .235 + m;
+  const { L, R1, R2, e, p, lift } = NAT;
+  const m = (L - e - p - PI * R1 - PI * R2) / 3, a = m + e, b = m + p;     // bow 2 sits e ahead of the mouthpipe's start; the bell p past bow 1
   const ins = new Instrument({
     name: keys ? 'keyed' : 'natural', ds: .005, M: 32, wall: .001, yGround: -.062, dyeEdge: .01, wetW: .08,
     mp: { sr: 1.08, su: 1.0 }, stagger: .35,
-    makeCmds: () => [S(a, { id: 'mpipe' }), A(PI * R1, PI, { id: 'bow1' }), S(m, { id: 'middle' }), A(PI * R2, PI, { id: 'bow2' }), S(b, { id: 'bell' })],
+    makeCmds: () => [S(a, { id: 'mpipe' }), A(PI * R1, PI, { id: 'bow1' }), S(m, { id: 'middle' }), A(PI * R2, PI, { id: 'bow2', dy: lift }), S(b, { id: 'bell' })],
     boreFn: L => boreProfile({ L, r0: .0050, rb: .0055, leadLen: .16, cone: .28, F: .30, R: .053, gamma: .78 }),
     build(ins) {
       const bore = ins.boreFn(L), transMat = () => makeMat({ colA: PAL.neutral, colB: PAL.trans, edge: .004 });
@@ -215,47 +217,62 @@ export function natural({ keys = false } = {}) {
 }
 
 // ───────────────────────── modern B♭ trumpet (the series model) ─────────────────────────
-// 1.48 m; three piston valves on the middle of the wrap; each valve's loop is the ideal length for its semitones
+// 1.48 m, about 48 cm long (51 cm with the mouthpiece), seen from the player's right as it is usually drawn: the bell pipe
+// along the top, the valves in the middle with their buttons up, the valve slides below. The leadpipe runs forward to the
+// main tuning slide (legs 54 mm apart), which turns the tube back through valves 3, 2, 1 (casings 23.5 mm apart); the bell
+// bow behind (legs 72 mm apart) turns it up into the bell pipe. Leadpipe and bell pipe pass just behind the valve block, as
+// on a real trumpet. Each valve's slide is the ideal length for its semitones.
 export const TR = {
-  L: 1.48, f1: 116.54,
+  L: 1.48, f1: 116.54, R1: .027, R2: .036, lift: .022, sp: .0235,
   valves: [                 // s on the path (air passes 3, then 2, then 1); loop = ideal added length for 3 / 1 / 2 semitones
-    { id: 3, ds: .015, semi: 3, loop: 1.48 * (Math.pow(2, 3 / 12) - 1) },
-    { id: 2, ds: .045, semi: 1, loop: 1.48 * (Math.pow(2, 1 / 12) - 1) },
-    { id: 1, ds: .075, semi: 2, loop: 1.48 * (Math.pow(2, 2 / 12) - 1) },
+    { id: 3, ds: .022, semi: 3, loop: 1.48 * (Math.pow(2, 3 / 12) - 1) },
+    { id: 2, ds: .0455, semi: 1, loop: 1.48 * (Math.pow(2, 1 / 12) - 1) },
+    { id: 1, ds: .069, semi: 2, loop: 1.48 * (Math.pow(2, 2 / 12) - 1) },
   ],
 };
 export function trumpet() {
-  const R1 = .035, R2 = .05;
-  const head = [S(.33, { id: 'lead' }), A(PI * R1, PI, { id: 'tslide' }), S(.13), S(.09, { id: 'valves' }), S(.13), A(PI * R2, -PI, { id: 'bow' })];
+  const { R1, R2, lift, sp } = TR, bellPipe = .44, g1 = .05, rq = .004, dz = .04;
+  // inside each casing the air runs along the piston, up (casings 3 and 1) or down (casing 2): ports at two heights
+  const passage = up => [A(PI / 2 * rq, up ? -PI / 2 : PI / 2), S(dz), A(PI / 2 * rq, up ? PI / 2 : -PI / 2)];
+  const front = [S(.04, { id: 'lead0', dy: -lift }), S(.23, { id: 'lead' }), S(.075), A(PI * R1, -PI, { id: 'tslide', dy: lift }), S(.075), S(g1)];
+  const block = [...passage(true), S(sp - 2 * rq), ...passage(false), S(sp - 2 * rq), ...passage(true)];
+  const g2 = TR.L - bellPipe - sumLen(front) - sumLen(block) - PI * R2;
+  const head = [...front, ...block, S(g2), A(PI * R2, -PI, { id: 'bow' })];
   const rest = TR.L - sumLen(head);
-  const sValves = .33 + PI * R1 + .13;
+  const sValves = sumLen(front), pl = sumLen(passage(true)) + sp - 2 * rq;
   const ins = new Instrument({
-    name: 'trumpet', ds: .004, M: 32, wall: .0012, yGround: -.062, dyeEdge: .006, wetW: .05,
+    name: 'trumpet', ds: .004, M: 32, wall: .0012, yGround: -.068, dyeEdge: .006, wetW: .05,
+    ribW: (s, r) => s > sValves - .003 && s < sValves + sumLen(block) + .003 ? .0034 : r * 1.35 + .004,
     mp: { sr: 1, su: 1 },
     makeCmds: () => [...head.map(c => ({ ...c })), S(rest, { id: 'bell' })],
     boreFn: L => boreProfile({ L, r0: .0045, rb: .0058, leadLen: .30, cone: .15, F: .48, R: .0615 }),
     build(ins) {
       ins.valveParts = [];
-      for (const v of TR.valves) {
-        const s = sValves + v.ds;
-        const casing = ins.addExtra(new THREE.Mesh(cylinder(.0105, -.036, .034, 36), makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .002 })));
-        const piston = ins.addExtra(new THREE.Mesh(cylinder(.0086, -.016, .028, 32), makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .002 })));
-        const stem = new THREE.Mesh(cylinder(.0022, .028, .052, 16), makeMat({ colA: PAL.neutral, colB: PAL.ctrl }));
-        const btn = new THREE.Mesh(cylinder(.0095, .052, .0575, 36), makeMat({ colA: PAL.neutral, colB: PAL.ctrl }));
-        piston.add(stem, btn); ins.meshes.push(stem, btn);
-        // the loop, under the plane of the wrap, legs toward +z (toward the leadpipe side)
-        const lc = loopCmds(v.loop, .0085);
-        const P = samplePath(lc, 1, -PI / 2);
+      const up = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1));
+      const RL = .0062;
+      TR.valves.forEach((v, i) => {
+        const s = sValves + i * pl + PI / 2 * rq + dz / 2;     // the middle of the passage inside casing i (air order 3, 2, 1)
+        // a group whose +y is the piston's axis (buttons up the picture: local −z), set at the casing's lower port
+        const grp = new THREE.Group(); grp.quaternion.copy(up); ins.extras.add(grp);
+        const casing = new THREE.Mesh(cylinder(.0092, -.017, .066, 36), makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .002 }));
+        const piston = new THREE.Mesh(cylinder(.0078, .066, .074, 32), makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .002 }));
+        const stem = new THREE.Mesh(cylinder(.0022, .074, .098, 16), makeMat({ colA: PAL.neutral, colB: PAL.ctrl }));
+        const btn = new THREE.Mesh(cylinder(.0095, .098, .1035, 36), makeMat({ colA: PAL.neutral, colB: PAL.ctrl }));
+        piston.add(stem, btn); grp.add(casing, piston);
+        for (const m of [casing, piston, stem, btn]) { ins.meshes.push(m); ins.extraMeshes.push(m); }
+        // the valve slide: below the casing, in the plane, its legs pointing down the picture (+z)
+        const P = samplePath(loopCmds(v.loop, RL), 1, -PI / 2);
         const lt = new Tube(P.s.length, 24);
-        lt.update(P, P.s.map(() => .0055), P.s.map(() => .0011), 0);
+        lt.update(P, P.s.map(() => .0048), P.s.map(() => .0011), 0);
         const loop = ins.addExtra(new THREE.Mesh(lt.geo, makeMat({ colA: PAL.neutral, colB: PAL.trans, edge: .004, wetW: .03 })));
-        ins.valveParts.push({ v, s, casing, piston, stem, btn, loop, Lloop: v.loop });
-      }
+        ins.valveParts.push({ v, s, grp, casing, piston, stem, btn, loop, Lloop: v.loop });
+      });
       ins.onUpdate = () => {
+        const z0 = ins.at(sValves).z;                // the return leg's level: the casings' lower ports
         for (const p of ins.valveParts) {
           const a = ins.at(p.s);
-          p.casing.position.set(a.x, 0, a.z); p.piston.position.set(a.x, p.piston.position.y, a.z);
-          p.loop.position.set(a.x - .0085, -.024, a.z);
+          p.grp.position.set(a.x, 0, z0); p.port = { x: a.x, z: z0 };
+          p.loop.position.set(a.x - RL, 0, z0 + .017);
         }
       };
     },

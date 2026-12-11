@@ -594,7 +594,7 @@ function compare(t) {
 // title block (the credit)
 function titleBlock(t) {
   if (t < CUE.title) return;
-  const k = seg(t, CUE.title, CUE.title + 1.2), x = 112, yb = H - 64, w = 660;
+  const k = seg(t, CUE.title, CUE.title + 1.2), x = 112, yb = H - 134, w = 660;
   const rows = [['TITLE', 'The Trombone', '600 28px Inter', PAL.ink], ['SHEET', '2 of the brass series · one slide, five centuries', '400 22px Inter', PAL.mid],
     ['SCALE', 'both instruments to one scale', '400 22px Inter', PAL.mid], ['SYSTEMS', 'energy · transmission · control', '400 22px Inter', PAL.mid]];
   const rh = 54, y0 = yb - rows.length * rh;
@@ -660,11 +660,11 @@ function overlay(t, st) {
   }
   if (t >= CUE.dims - .1 && t < 34.6) {
     const d2 = travel(L0, 2), x0 = sl + Rc, x1 = sl + Rc + d2;
-    dimX('dim.a', t, CUE.dims, 33.9, OLD, x0, x1, .045, '+8.0 cm', 1);
-    dimX('dim.b', t, CUE.dims + .35, 33.9, OLD, x0, x1, -2 * Rc - .045, '+8.0 cm', -1);
+    dimX('dim.a', t, CUE.dims, 33.9, OLD, x0, x1, .045, '+8.8 cm', 1);
+    dimX('dim.b', t, CUE.dims + .35, 33.9, OLD, x0, x1, -2 * Rc - .045, '+8.8 cm', -1);
     const k = ss(seg(t, 31.5, 31.9)) * (1 - ss(seg(t, 34.1, 34.5)));
-    txt('dim.s1', 'slide moves 8.0 cm', 112, 600, F.mono, PAL.mid, { alpha: k, ls: 1 });
-    txt('dim.s2', 'tube grows 16.1 cm', 112, 640, F.name, PAL.ink, { alpha: k });
+    txt('dim.s1', 'slide moves 8.8 cm', 112, 600, F.mono, PAL.mid, { alpha: k, ls: 1 });
+    txt('dim.s2', 'tube grows 17.6 cm', 112, 640, F.name, PAL.ink, { alpha: k });
   }
   // shot 5: the timeline; 1808
   timeline(t);
