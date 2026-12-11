@@ -1,0 +1,135 @@
+[
+ {
+  "id": "v01",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "A trombone, as it was made in the fifteen-hundreds.",
+  "sub": "A trombone, as it was made in the 1500s.",
+  "asr": "A trombone, as it was made in the 1500s."
+ },
+ {
+  "id": "v02",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Its big idea has hardly changed since.",
+  "sub": "Its big idea has hardly changed since."
+ },
+ {
+  "id": "v03",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "In the fifteenth century, probably in Burgundy,",
+  "sub": "In the 15th century, probably in Burgundy,",
+  "asr": "In the 15th century, probably in Burgundy."
+ },
+ {
+  "id": "v04",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "makers gave the trumpet a U-shaped slide: two tubes gliding over two.",
+  "sub": "makers gave the trumpet a U-shaped slide: two tubes gliding over two."
+ },
+ {
+  "id": "v05",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "In England, the sackbut. In Italy, the trombone: the big trumpet.",
+  "sub": "In England, the sackbut. In Italy, the trombone: the big trumpet.",
+  "asr": "In England, the sackbutt, in Italy the trombone, the big trumpet."
+ },
+ {
+  "id": "v06",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "The lips buzz, the air column rings, and a fixed tube plays one ladder of notes.",
+  "sub": "The lips buzz, the air column rings, and a fixed tube plays one ladder of notes."
+ },
+ {
+  "id": "v07",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Slide out, and the tube grows by twice the distance.",
+  "sub": "Slide out, and the tube grows by twice the distance."
+ },
+ {
+  "id": "v08",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Each of seven positions drops the ladder a semitone.",
+  "sub": "Each of seven positions drops the ladder a semitone."
+ },
+ {
+  "id": "v09",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Seven ladders, together, fill in the scale.",
+  "sub": "Seven ladders, together, fill in the scale."
+ },
+ {
+  "id": "v10",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "It played in churches and town bands for three hundred years.",
+  "sub": "It played in churches and town bands for three hundred years."
+ },
+ {
+  "id": "v11",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "In eighteen-oh-eight, Beethoven put three trombones in the finale of his Fifth Symphony.",
+  "sub": "In 1808, Beethoven put three trombones in the finale of his Fifth Symphony.",
+  "asr": "In 1808, Beethoven put three trombones in the finale of his fifth symphony."
+ },
+ {
+  "id": "v12",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "In eighteen thirty-nine, a Leipzig maker added a valve:",
+  "sub": "In 1839, a Leipzig maker added a valve:",
+  "asr": "In 1839, a Leipzig maker added a valve."
+ },
+ {
+  "id": "v13",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "one press of the thumb, ninety centimetres more tube, a fourth lower.",
+  "sub": "one press of the thumb, 90 cm more tube, a fourth lower.",
+  "asr": "1 press of the thumb, 90 cm more tube, a 4th lower."
+ },
+ {
+  "id": "v14",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Bells grew for bigger halls: from ten centimetres across to more than twenty.",
+  "sub": "Bells grew for bigger halls: from 10 cm across to more than 20.",
+  "asr": "Bells grew for bigger halls, from 10 centimeters across to more than 20."
+ },
+ {
+  "id": "v15",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Then jazz found what no valve can do:",
+  "sub": "Then jazz found what no valve can do:"
+ },
+ {
+  "id": "v16",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "the notes in between.",
+  "sub": "the notes in between."
+ },
+ {
+  "id": "v17",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "A wider bell, a bigger bore, one valve more.",
+  "sub": "A wider bell, a bigger bore, one valve more."
+ },
+ {
+  "id": "v18",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "And the same slide, five hundred years on.",
+  "sub": "And the same slide, five hundred years on."
+ }
+]
