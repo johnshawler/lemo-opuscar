@@ -532,7 +532,7 @@ function overlay(t, st) {
   bellArrow(t);
   // shot 2: lips, air, the spiral
   if (t >= 11.4 && t < 16.0) label('lips', t, 11.5, 15.5, HU.world(-HU.mpLen - .006, .009, .0), [760, 760], 'Lips', 'energy: they buzz on the rim', PAL.energy);
-  if (t >= 11.5 && t < 15.1) { const b = HU.at(.12); label('air', t, 11.6, 14.6, HU.world(b.x, .008, b.z), [240, 430], 'Air column', 'transmission: it rings', PAL.trans); }
+  if (t >= 11.4 && t < 15.1) { const b = HU.at(.12); label('air', t, 11.5, 14.6, HU.world(b.x, .008, b.z), [240, 430], 'Air column', 'transmission: it rings', PAL.trans); }
   lipTag(t);
   spiral(t);
   turnsReadout(t);

@@ -31,41 +31,45 @@ Low down, its rungs are far apart.
 High up, they close into a scale.
 
 9
-00:00:38,600 --> 00:00:42,450
-Baroque trumpeters played up there, and Bach and Handel wrote for them.
+00:00:38,600 --> 00:00:40,497
+Baroque trumpeters played up there,
 
 10
+00:00:40,497 --> 00:00:42,450
+and Bach and Handel wrote for them.
+
+11
 00:00:42,600 --> 00:00:47,250
 In 1796, Haydn wrote a concerto for a trumpet with keys.
 
-11
+12
 00:00:47,400 --> 00:00:52,767
 Open a key, and the air escapes early: a shorter tube, a higher ladder.
 
-12
+13
 00:00:54,600 --> 00:00:58,050
 Every note now, but the keyed notes came out muffled.
 
-13
+14
 00:00:58,200 --> 00:01:02,150
 In 1818, two makers in Prussia patented the valve.
 
-14
+15
 00:01:02,300 --> 00:01:06,050
 Press one, and the air takes a detour through extra tube.
 
-15
+16
 00:01:06,200 --> 00:01:09,750
 A longer tube, so the whole ladder steps down.
 
-16
+17
 00:01:09,900 --> 00:01:14,467
 Three valves make seven lengths, and the gaps are gone.
 
-17
+18
 00:01:19,800 --> 00:01:24,450
 Three thousand years on, a trumpet is still a tube and a pair of buzzing lips.
 
-18
+19
 00:01:24,600 --> 00:01:27,167
 It just has no gaps.
