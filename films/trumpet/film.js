@@ -128,7 +128,7 @@ const CAMS = [
   ],
   [ // shot 5: the modern trumpet lands; push in to the valves
     K(57.6, 30, 6, 1.3, .06, 0, Z.trp + .15), K(60.0, 33, -4, 1.0, V2.x + .1, 0, V2.z + .07),
-    K(62.0, 36, -14, .74, V2.x + .08, 0, V2.z + .045), K(69.6, 37, -10, .72, V2.x + .08, 0, V2.z + .045),
+    K(62.0, 36, -14, .80, V2.x + .075, 0, V2.z + .045), K(69.6, 37, -10, .78, V2.x + .075, 0, V2.z + .045),
   ],
   [ // shot 6: the whole trumpet, slow orbit, over the strip's seven rows
     K(69.6, 30, -16, 1.3, .14, 0, Z.trp + .13), K(79.2, 33, 10, 1.25, .14, 0, Z.trp + .13),
@@ -605,11 +605,11 @@ function overlay(t, st) {
     txt('short2', 'the tube past the hole is out of play', 112, 764, F.line, PAL.mid, { alpha: k });
   }
   // shot 5: the valves
-  if (t >= 58.4 && t < 63.2) { const p = TP.valveParts[1]; label('valves', t, 58.5, 62.75, TP.world(p.port.x, 0, p.port.z - .1035), [560, 180], 'Valves', 'Stölzel and Blühmel, Prussian patent, 1818', PAL.ctrl, { align: 'right' }); }
-  if (t >= 62.6 && t < 66.7) { const p = TP.valveParts.find(q => q.v.id === 2); label('loop', t, 62.7, 66.15, TP.world(p.port.x - .0062, 0, p.port.z + .045), [460, 850], 'Valve slide', 'the detour: 8.8 cm more tube', PAL.trans); }
+  if (t >= 58.4 && t < 63.2) { const p = TP.valveParts[1]; label('valves', t, 58.5, 62.75, TP.world(p.btnTop.x, p.btnTop.y, p.btnTop.z), [560, 180], 'Valves', 'Stölzel and Blühmel, Prussian patent, 1818', PAL.ctrl, { align: 'right' }); }
+  if (t >= 62.6 && t < 66.7) { const p = TP.valveParts.find(q => q.v.id === 2); label('loop', t, 62.7, 66.15, TP.world(p.loopTip.x, p.loopTip.y, p.loopTip.z), [460, 850], 'Valve slide', 'the detour: 8.8 cm more tube', PAL.trans); }
   valveRows(t);
   // shot 6: Périnet
-  if (t >= 73.0 && t < 79.0) { const p = TP.valveParts[0]; label('perinet', t, 73.2, 78.6, TP.world(p.port.x, 0, p.port.z - .1035), [700, 200], 'Piston valves, as used today', 'François Périnet, Paris, 1838', PAL.ctrl); }
+  if (t >= 73.0 && t < 79.0) { const p = TP.valveParts[0]; label('perinet', t, 73.2, 78.6, TP.world(p.btnTop.x, p.btnTop.y, p.btnTop.z), [700, 200], 'Piston valves, as used today', 'François Périnet, Paris, 1838', PAL.ctrl); }
   // ending
   endCaps(t);
   titleBlock(t);

@@ -94,7 +94,7 @@ const CAMS = [
     K(30.4, 36, -2, 2.75, .06, 0, -.40), K(36.0, 37, -3, 2.75, .06, 0, -.40), K(40.2, 38, -4, 2.7, .06, 0, -.40),
   ],
   [ // shot 7: the tube winds back up, valves land; push-in to valve 2
-    K(40.2, 38, -4, 2.4, .02, 0, -.34), K(42.0, 50, -8, 1.5, .10, 0, -.07), K(42.6, 50, -10, 1.35, .06, 0, -.03),
+    K(40.2, 38, -4, 2.4, .02, 0, -.34), K(41.4, 44, -6, 2.0, .06, 0, .0), K(42.0, 50, -8, 1.5, .10, 0, -.07), K(42.6, 50, -10, 1.35, .06, 0, -.03),
     K(44.4, 38, -12, .80, V2.x + .085, 0, V2.z + .05), K(46.8, 38, -16, .76, V2.x + .085, 0, V2.z + .05),
   ],
   [ // shot 8: pull out, locked high view, seven lengths; shot 9: trumpet to the row, trombone lands, follow its slide
@@ -165,7 +165,7 @@ function sceneAt(t) {
     csT = null;
   }
   st.wT = wT;
-  T.windOrder = (t < 30 || t >= CUE.extrasOff[0]) ? 'end' : 'start';
+  T.windOrder = 'end';                                   // the trumpet unrolls from the mouthpiece end and rolls back up from the bell end
   {
     const cs = csT || (T.update(0), straightCentre(T));
     pose(T, wT, ccT, cs);
@@ -466,7 +466,7 @@ function overlay(t, st) {
   // shot 1: the straight tube's length
   if (t >= CUE.dim && t < 7.9) {
     T.group.updateMatrixWorld(true);
-    const a = T.world(0, 0, 0), b = T.world(T.L, 0, 0);
+    const a = T.world(-T.mpLen, 0, 0), b = T.world(T.L, 0, 0);
     dimLine('dim.t', t, CUE.dim, 7.0, a, b, '', .16, { big: true });
     bigNum('n148', t, CUE.dimNum, 7.4, 760, 300, '1.48', 'm', 'of tube, end to end');
   }
@@ -511,7 +511,7 @@ function overlay(t, st) {
   if (t >= 43.0 && t < 48.6) {
     const p = T.valveParts.find(p => p.v.id === 2);
     T.group.updateMatrixWorld(true);
-    const a = T.world(p.port.x, 0, p.port.z - .1035);       // the button
+    const a = T.world(p.btnTop.x, p.btnTop.y, p.btnTop.z);   // the button
     label('lab.v2', t, 43.2, 46.8, a, [300, 210], 'Valve 2', 'control: adds a loop of tube', PAL.accent);
   }
   bigNum('n88', t, CUE.plus, 48.6, 1240, 640, '+8.8', 'cm', 'of tube: one semitone lower');
@@ -554,7 +554,7 @@ function overlay(t, st) {
   if (t >= CUE.dims && t < 86.4) {
     for (const [ins, lab] of [[T, '1.48 m'], [B, '2.70 m'], [Hn, '3.70 m'], [U, '5.50 m']]) {
       ins.group.updateMatrixWorld(true);
-      dimLine('dim.' + ins.name, t, CUE.dims + ALL.indexOf(ins) * .15, 85.6, ins.world(0, 0, 0), ins.world(ins.L, 0, 0), lab, -.2);
+      dimLine('dim.' + ins.name, t, CUE.dims + ALL.indexOf(ins) * .15, 85.6, ins.world(ins === T ? -T.mpLen : 0, 0, 0), ins.world(ins.L, 0, 0), lab, -.2);   // the trumpet's 1.48 m counts its mouthpiece
     }
   }
   if (st.chord > .01 && STATE.wAll < .02) {

@@ -107,63 +107,121 @@ class Instrument {
 }
 
 // ───────────────────────── trumpet ─────────────────────────
-// Drawn from the player's right: the leadpipe runs forward to the main tuning slide, returns through the three valves to
-// the bell bow, and the bell pipe runs forward on top. The pistons stand in the plane of the wrap, buttons up the picture,
-// with their valve slides below; inside each casing the air runs along the piston between two ports.
+// The series' B♭ trumpet, laid out from a side elevation of a Yamaha YTR-8335 (as in the trumpet film): seen from the
+// player's right, bell to the right, valve buttons up the picture. Mouthpiece → leadpipe in front of the casings → main
+// tuning slide (the U under the bell) → back, low, into valve 3 → valves 3, 2, 1 → bell tail → the bell bow beside the
+// receiver → bell pipe along the top, behind the casings → bell. Slide 1 points back toward the player, slide 3 forward,
+// slide 2 is the short U on the front of valve 2. The 1.48 m includes the 8.8 cm mouthpiece; each slide is its ideal length.
 export const TR = {
-  L: 1.48, R1: .027, R2: .036, lift: .022, sp: .0235,
+  L: 1.48,
   valves: [                 // air passes 3, then 2, then 1; loop = ideal added length for 3 / 1 / 2 semitones
     { id: 3, loop: 1.48 * (Math.pow(2, 3 / 12) - 1) },
     { id: 2, loop: 1.48 * (Math.pow(2, 1 / 12) - 1) },
     { id: 1, loop: 1.48 * (Math.pow(2, 2 / 12) - 1) },
   ],
 };
+// a closed solid of revolution along local +y from a list of [y, r] corners (casings with their caps)
+function lathY(pts, M = 36) {
+  const prof = []; for (let i = 0; i < pts.length - 1; i++) prof.push([pts[i], pts[i + 1]]);
+  const g = lathe(prof, M); g.rotateZ(PI / 2); g.attributes.aC.array.fill(0);
+  return g;
+}
+// a thin tube (wire, rod, small slide) along a sampled path
+function wire(P, r, mat) {
+  const t = new Tube(P.s.length, 16); t.update(P, P.s.map(() => r), P.s.map(() => r * .45), 0);
+  return new THREE.Mesh(t.geo, mat);
+}
+// a U: two legs and a half turn (sgn +1 turns left of the heading, −1 right)
+const uCmds = (L, R, sgn) => { const arc = PI * R, leg = (L - arc) / 2; return withSamples([S(leg), A(arc, sgn * PI), S(leg)], .003); };
 export function trumpet() {
-  const { R1, R2, lift, sp } = TR, bellPipe = .44, g1 = .05, rq = .004, dz = .04;
-  const passage = up => [A(PI / 2 * rq, up ? -PI / 2 : PI / 2), S(dz), A(PI / 2 * rq, up ? PI / 2 : -PI / 2)];
-  const front = [S(.04, { id: 'lead0', dy: -lift }), S(.23, { id: 'lead' }), S(.075), A(PI * R1, -PI, { id: 'tslide', dy: lift }), S(.075), S(g1)];
-  const block = [...passage(true), S(sp - 2 * rq), ...passage(false), S(sp - 2 * rq), ...passage(true)];
-  const g2 = TR.L - bellPipe - sumLen(front) - sumLen(block) - PI * R2;
-  const head = [...front, ...block, S(g2), A(PI * R2, -PI, { id: 'bow' })];
-  const rest = TR.L - sumLen(head);
-  const sValves = sumLen(front), pl = sumLen(passage(true)) + sp - 2 * rq;
+  const mm = .001, X0 = 27;                        // the tube starts 27 mm inside the receiver: mouthpiece rim at x = −61
+  const rq = 4, dz = 50;                           // inside casings 3 and 2 the air runs 50 mm along the piston
+  // depth of each run (mm, + toward the camera): leadpipe in front of the casings, bell pipe behind them
+  const dep = { lead: 0, low: -12.5, cas: -17.5, tail: -25.5, bell: -35, s1: -12.5, s3: -25.5 };
+  const lay = k => ({ k, R1: 27 * k, R2: 33.5 * k, X3: 194 * k, X2: 170.5 * k, X1: 147 * k, Xc0: 343 * k, Xbc: 40.5 * k, Xrim: 481 * k });
+  const headOf = g => {
+    const q = v => v * mm;
+    return [
+      S(q(g.Xc0 - X0), { id: 'lead' }),
+      A(q(PI * g.R1), -PI, { id: 'tslide', dy: q(dep.low - dep.lead) }),
+      S(q(g.Xc0 - g.X3 - rq - 25)), S(q(25), { dy: q(dep.cas - dep.low) }),
+      A(q(PI / 2 * rq), -PI / 2, { id: 'v3' }), S(q(dz - 2 * rq), { id: 'v3' }), A(q(PI / 2 * rq), PI / 2, { id: 'v3' }),
+      S(q(g.X3 - g.X2 - 2 * rq)),
+      A(q(PI / 2 * rq), PI / 2, { id: 'v2' }), S(q(dz - 2 * rq), { id: 'v2' }), A(q(PI / 2 * rq), -PI / 2, { id: 'v2' }),
+      S(q(g.X2 - rq - g.X1 + 12)), S(q(25), { dy: q(dep.tail - dep.cas) }), S(q(g.X1 - 37 - g.Xbc)),
+      A(q(PI * g.R2), -PI, { id: 'bow', dy: q(dep.bell - dep.tail) }),
+    ];
+  };
+  // scale k: the tube from the receiver (1.48 m less the mouthpiece) ends at the rim, x = 481 k
+  const Lt = TR.L - .088, tot = k => { const g = lay(k); return sumLen(headOf(g)) + (g.Xrim - g.Xbc) * mm; };
+  const G = lay(1 + (Lt - tot(1)) / (tot(1.1) - tot(1)) * .1), head = headOf(G);
+  const sAt = i => sumLen(head.slice(0, i));
+  const iV3 = head.findIndex(c => c.id === 'v3'), iV2 = head.findIndex(c => c.id === 'v2');
+  const sV3a = sAt(iV3), sV2b = sAt(iV2 + 3);
+  const sOf = { 3: sAt(iV3 + 1) + (dz - 2 * rq) * mm / 2, 2: sAt(iV2 + 1) + (dz - 2 * rq) * mm / 2, 1: sAt(iV2 + 3) + (G.X2 - rq - G.X1) * mm };
+  const xL = X => (X - X0) * mm, zL = Y => -Y * mm, yL = D => D * mm;      // layout (mm) → local metres
   const ins = new Instrument({
-    name: 'trumpet', ds: .004, M: 32, wall: .0012, yGround: -.068, dyeEdge: .006, wetW: .05,
-    ribW: (s, r) => s > sValves - .003 && s < sValves + sumLen(block) + .003 ? .0034 : r * 1.35 + .004,
+    name: 'trumpet', ds: .004, M: 32, wall: .0008, yGround: -.105, dyeEdge: .006, wetW: .05,
+    ribW: (s, r) => s > sV3a - .003 && s < sV2b + .003 ? .0034 : r * 1.35 + .004,
     mp: { sr: 1, su: 1 },
-    makeCmds: () => [...head.map(c => ({ ...c })), S(rest, { id: 'bell' })],
-    boreFn: L => boreProfile({ L, r0: .0045, rb: .0058, leadLen: .30, cone: .15, F: .48, R: .0615 }),
+    makeCmds: () => [...head.map(c => ({ ...c })), S(Lt - sumLen(head), { id: 'bell' })],
+    boreFn: L => boreProfile({ L, r0: .0045, rb: .0058, leadLen: .30, cone: 0, F: .32, R: .0615, gamma: 1.1 }),
     build(ins) {
       ins.valveParts = [];
       const up = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1));
-      const RL = .0062;
-      TR.valves.forEach((v, i) => {
-        const s = sValves + i * pl + PI / 2 * rq + dz / 2;     // the middle of the passage inside casing i
-        // a group whose +y is the piston's axis (buttons up the picture: local −z), set at the casing's lower port
-        const grp = new THREE.Group(); grp.quaternion.copy(up); ins.extras.add(grp);
-        const casing = new THREE.Mesh(cylinder(.0092, -.017, .066, 36), makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .002 }));
-        const piston = new THREE.Mesh(cylinder(.0078, .066, .074, 32), makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .002 }));
-        piston.userData.nocut = true;
-        const stem = new THREE.Mesh(cylinder(.0022, .074, .098, 16), makeMat({ colA: PAL.neutral })); stem.userData.nocut = true;
-        const btn = new THREE.Mesh(cylinder(.0095, .098, .1035, 36), makeMat({ colA: PAL.neutral })); btn.userData.nocut = true;
+      const ctrl = () => makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .002 });
+      const metal = () => makeMat({ colA: PAL.neutral, colB: PAL.neutral, edge: .002 });
+      const loopMat = () => makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .004, wetW: .03 });
+      const XC = { 1: G.X1, 2: G.X2, 3: G.X3 }, rL = .0056;
+      const V = new THREE.Vector3();
+      TR.valves.forEach(v => {
+        // casing (with its caps), piston top, stem and button: a group whose +y runs up the picture (local −z)
+        const grp = new THREE.Group(); grp.quaternion.copy(up); grp.position.set(xL(XC[v.id]), yL(dep.cas), 0); ins.extras.add(grp);
+        const casing = new THREE.Mesh(lathY([[-.089, 0], [-.089, .0112], [-.080, .0112], [-.080, .0100], [.015, .0100], [.015, .0112], [.022, .0112], [.022, 0]]), ctrl());
+        const piston = new THREE.Mesh(cylinder(.0068, .022, .026, 28), ctrl()); piston.userData.nocut = true;
+        const stem = new THREE.Mesh(cylinder(.0022, .026, .036, 16), makeMat({ colA: PAL.neutral })); stem.userData.nocut = true;
+        const btn = new THREE.Mesh(cylinder(.0083, .036, .041, 36), makeMat({ colA: PAL.neutral })); btn.userData.nocut = true;
         piston.add(stem, btn); grp.add(casing, piston);
         for (const m of [casing, piston, stem, btn]) { ins.meshes.push(m); ins.extraMeshes.push(m); }
-        // the valve slide: below the casing, in the plane, its legs pointing down the picture (+z)
-        const P = samplePath(loopCmds(v.loop, RL), 1, -PI / 2);
-        const lt = new Tube(P.s.length, 24);
-        lt.update(P, P.s.map(() => .0048), P.s.map(() => .0011), 0);
-        const loop = ins.addExtra(new THREE.Mesh(lt.geo, makeMat({ colA: PAL.neutral, colB: PAL.ctrl, edge: .004, wetW: .03 })));
-        loop.userData.nocut = true;
-        ins.valveParts.push({ v, s, grp, casing, piston, loop, Lloop: v.loop });
-      });
-      ins.onUpdate = () => {
-        const z0 = ins.at(sValves).z;                // the return leg's level: the casings' lower ports
-        for (const p of ins.valveParts) {
-          const a = ins.at(p.s);
-          p.grp.position.set(a.x, 0, z0); p.port = { x: a.x, z: z0 };
-          p.loop.position.set(a.x - RL, 0, z0 + .017);
+        // the valve slide, its ideal length
+        let P, loop;
+        if (v.id === 1) {          // back toward the player, below the leadpipe and in front of the bell tail
+          P = samplePath(uCmds(v.loop, .009, 1), 1, PI);
+          loop = ins.addExtra(wire(P, rL, loopMat())); loop.position.set(xL(G.X1), yL(dep.s1), zL(-46 * G.k));
+        } else if (v.id === 3) {   // forward toward the bell, inside the main slide's U
+          P = samplePath(uCmds(v.loop, .0072, -1), 1, 0);
+          loop = ins.addExtra(wire(P, rL, loopMat())); loop.position.set(xL(G.X3), yL(dep.s3), zL(-35 * G.k));
+        } else {                   // the short U on the front of valve 2: toward the camera, tipped 35° down the picture
+          P = samplePath(uCmds(v.loop, .006, 1), 1, 0);
+          loop = ins.addExtra(wire(P, rL * .92, loopMat()));
+          const a = 35 * PI / 180, ex = new THREE.Vector3(0, Math.cos(a), Math.sin(a)), ez = new THREE.Vector3(1, 0, 0), ey = ez.clone().cross(ex);
+          loop.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(ex, ey, ez));
+          loop.position.set(xL(G.X2) + .006, yL(dep.cas), zL(-55));
         }
-      };
+        loop.userData.nocut = true;
+        const im = P.s.findIndex(s => s >= v.loop / 2);
+        V.set(P.x[im], P.y[im], P.z[im]).applyQuaternion(loop.quaternion).add(loop.position);
+        ins.valveParts.push({
+          v, s: sOf[v.id], grp, casing, piston, stem, btn, loop, Lloop: v.loop,
+          port: { x: xL(XC[v.id]), z: .0625 },                   // the casing's lower port level (port.z − .1035: the button top)
+          btnTop: { x: xL(XC[v.id]), y: yL(dep.cas), z: -.041 },
+          loopTip: { x: V.x, y: V.y, z: V.z },
+        });
+      });
+      // the fittings, in plain metal: receiver sleeve, finger hook, thumb saddle, third-slide ring, main-slide brace
+      const fit = m => { m.userData.nocut = true; return ins.addExtra(m); };
+      fit(new THREE.Mesh(lathe([[[xL(0), .0068], [xL(0), .0076]], [[xL(0), .0076], [xL(45), .0076]], [[xL(45), .0076], [xL(45), .0068]]], 36), metal()));
+      const hook = fit(wire(samplePath(withSamples([S(.020), A(PI * .0045, PI), S(.003)], .002), 1, PI / 2), .0013, metal()));
+      hook.position.set(xL(217 * G.k), yL(dep.lead), zL(5));
+      const sad = fit(wire(samplePath(withSamples([S(.008), A(PI * .006, PI), S(.008)], .002), 1, -PI / 2), .0012, metal()));
+      sad.position.set(xL(120 * G.k) - .006, yL(dep.s1), zL(-17));
+      const sadStem = fit(wire(samplePath(withSamples([S(.012)], .002), 1, -PI / 2), .0013, metal()));
+      sadStem.position.set(xL(120 * G.k), yL(dep.s1), zL(-31));
+      const ring = fit(wire(samplePath(withSamples([A(2 * PI * .0082, 2 * PI)], .002), 1, 0), .0013, metal()));
+      ring.position.set(xL(236 * G.k), yL(dep.s3), zL(-35 * G.k + rL * 1000 + 1.3));
+      const b0 = new THREE.Vector3(xL(330 * G.k), yL(dep.bell), zL(13 * G.k)), b1 = new THREE.Vector3(xL(330 * G.k), yL(dep.low), zL(-54 * G.k));
+      const rod = fit(new THREE.Mesh(cylinder(.0015, 0, b0.distanceTo(b1), 12), metal()));
+      rod.position.copy(b0); rod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b1.clone().sub(b0).normalize());
       // lips (energy): two pads at the rim
       const lipG = ellipsoid(.0075, .0068, .017, 32, 16);
       ins.lipU = ins.add(new THREE.Mesh(lipG, makeMat({ colA: PAL.neutral, colB: PAL.energy, edge: .003 })));
@@ -172,7 +230,7 @@ export function trumpet() {
       ins.lipU.visible = ins.lipL.visible = false;
     },
   });
-  ins.sValves = sValves;
+  ins.sValves = sV3a; ins.layout = G;
   return ins;
 }
 
