@@ -55,35 +55,35 @@ Bar = 2.4 s (100 bpm, 4/4). Every transition happens inside the object: a wind-u
 
 | # | Time | Framing / angle | Camera move | What happens | Why |
 |---|---|---|---|---|---|
-| 1 | 0.0–6.0 | wide, 30° high three-quarter | locked, then a slow orbit as it winds | A straight neutral tube across the ground with a dimension line "1.48 m". From 2.0 s it winds up from the bell end into a trumpet. | Hook: the surprise that a trumpet is a tube. The length must be read before it vanishes. |
+| 1 | 0.0–6.0 | wide, 30° high three-quarter | locked, then a slow orbit as it winds | A straight neutral tube across the ground with a dimension line "4 ft 10 in". From 2.0 s it winds up from the bell end into a trumpet. | Hook: the surprise that a trumpet is a tube. The length must be read before it vanishes. |
 | 1b | 4.8–7.2 | wide | orbit continues | The valve block and slides lower in from above and land with brass clacks. FIG. 1. | It assembles in the order it works: tube first, controls last. |
-| 2 | 7.2–12.0 | close, side | crane down through the cut | A section plane sweeps through the mouthpiece (hatched); the camera cranes to the cup. Two lip pads press in; dye spreads yellow from the lips into the mouthpiece. | From the outside to the mechanism, at the place where energy enters. |
+| 2 | 7.2–12.0 | close, side | crane down through the cut | A section plane sweeps through the mouthpiece (hatched); the camera cranes to the cup. The player's lower face slides in, in profile (nose, lips, chin; no cutaway), and the lips seal round the rim; dye spreads yellow from the lips into the mouthpiece. | From the outside to the mechanism, at the place where energy enters. |
 | 3 | 12.0–21.6 | close section | very slow push-in | Silence, then the lips open and shut ×1/200, with readouts "SLOWED ×1/200" and "233 / s". A raw buzz, with no tube to shape it. | The one contact that makes every note: true slow motion. |
 | 4 | 21.6–28.8 | low, along the tube | tracking shot skimming from mouthpiece to bell | The tube is cut lengthwise; green dye travels with the air. When it reaches the bell the real trumpet note sounds and a standing wave (2 pressure bands) settles in the bore. | Follow the force: the tube is what turns a buzz into a note. |
 | 5 | 28.8–36.0 | whole trumpet | crane up to a locked overhead | The ladder readout grows beside it: rungs 2–6 with Hz. Each time the buzz tightens, the bands go 2→3→4→5→6 and the note steps up. | Reading and comparing: a ladder needs a locked frame. |
 | 6 | 36.0–40.8 | overhead | locked | The gap between rungs 2 and 3 is marked: "7 SEMITONES". | The problem, held long enough to read. |
-| 7 | 40.8–48.0 | close on valve 2 | slow push-in to the contact | Wedge cut through the casing. A beat of silence, then the piston (accent) drops with a "thock". Accent dye runs into the extra loop. "+8.8 cm · −1 SEMITONE". | The valve opening is the turn's single key event. |
+| 7 | 40.8–48.0 | close on valve 2 | slow push-in to the contact | Wedge cut through the casing. A beat of silence, then the piston (accent) drops with a "thock". Accent dye runs into the extra loop. "+3.5 in · −1 SEMITONE". | The valve opening is the turn's single key event. |
 | 8 | 48.0–55.2 | overhead | locked | The seven lengths step through on the beat, the pressed loops lighting up; six violet rungs fill the gap; the trumpet steps down F4 → B3. | Parameter sweep: the gap filled, computed. |
 | 9 | 55.2–64.8 | side, low | tracking along the slide | The trumpet lifts apart and the trombone lands. Its slide (accent) runs out through positions 1→7 with readouts; the trombone plays F3 → B2. | The same seven steps another way: the comparison, kept inside the story. |
-| 10 | 64.8–76.8 | three-quarter | slow orbit and pull-out | The horn winds up from a straight tube and lands; then the tuba. Each sounds its note with a length label. | Scale grows; the same wind-up move, faster, ties them to shot 1. |
+| 10 | 64.8–76.8 | wide on a theatre stage, then three-quarter | cut to the whole proscenium (curtains open, drapes tied back), push in to the row | On the stage boards, the horn winds up from a straight tube and lands; then the tuba. Each sounds its note with a length label. | Scale grows; the same wind-up move, faster, ties them to shot 1. |
 | 11 | 76.8–81.6 | rising to overhead | crane up | Signature: all four unwind together into four parallel straight tubes at true scale, with dimension lines. | The answer seen whole: the family is one tube at four lengths. |
-| 12 | 81.6–91.2 | overhead → three-quarter | slow pull-out | Silence. The tubes wind back up together; the four instruments, still cut open, sound one B♭ chord with standing waves in their bores. The title block draws in and holds ≥ 4 s. | An echo of the opening, reversed; the chord is the first sound after the silence. |
+| 12 | 81.6–91.2 | overhead → three-quarter | slow pull-out | Silence. The tubes wind back up together; the four instruments, still cut open, sound one B♭ chord with standing waves in their bores. The camera comes down to the row between the drapes; the title block draws in over the apron and holds ≥ 4 s. | An echo of the opening, reversed; the chord is the first sound after the silence. |
 
 ## 6. Beat sheet
 
-- **0.0–2.0** Straight tube; "1.48 m" dimension draws on. VO: *Unwind a trumpet, and this is all it is: one and a half metres of brass tube.*
+- **0.0–2.0** Straight tube; "4 ft 10 in" dimension draws on. VO: *Unwind a trumpet, and this is all it is: nearly five feet of brass tube.*
 - **2.0–4.8** It winds up, bends travelling from the bell end; tube creak and air.
 - **4.8–7.2** Valve block lands (clack on beats 1 and 3). FIG. 1 · B♭ TRUMPET.
 - **7.2–12.0** Section sweep (metallic swish), crane into the cup. Lips dye yellow. VO: *Every note starts at one end, with the player's lips.*
 - **11.4–12.6** Silence (the score stops).
-- **12.6–21.6** Buzz ×1/200. VO: *Pressed into a metal cup, they buzz: open and shut, two hundred and thirty-three times a second.* … *On its own, that's just a raspberry.*
+- **12.6–21.6** Buzz ×1/200. VO: *Pressed into a metal cup, they buzz: open and shut, two hundred and thirty-three times a second.* … *On its own, that's just blowing a raspberry.*
 - **21.6–28.8** Green dye travels to the bell; the trumpet sounds B♭3. VO: *The tube turns it into a note. The air inside rings only at certain pitches, and the lips lock onto one of them.*
 - **28.8–36.0** Ladder 2→6. VO: *Buzz tighter, and the air jumps up to the next one.*
 - **36.0–40.8** Gap. VO: *But one tube gives one ladder, with gaps between the rungs.*
 - **40.8–48.0** Valve press in slow motion. VO: *Valves fill the gaps. Press one, and the air takes a detour through an extra loop: six percent more tube, one semitone lower.*
 - **48.0–55.2** Seven lengths. VO: *Three valves give seven lengths, a semitone apart.*
 - **55.2–64.8** Trombone slide. VO: *A trombone takes the same seven steps with a slide.*
-- **64.8–76.8** Horn, tuba. VO: *And the rest of the family? Longer tubes. Twice the trumpet for the trombone, an octave down. Three point seven metres, coiled, for the horn. Five and a half for the tuba.*
+- **64.8–76.8** Cut to the stage at 65.4, on "family"; horn, tuba. VO: *And the rest of the family? Longer tubes. Double the length, and you get the trombone, one octave lower. Twelve feet, coiled, for the horn. Eighteen for the tuba.*
 - **76.8–81.6** All unwind. VO: *Four instruments, one idea: a buzz, a tube, and a way to make it longer.*
 - **81.6–82.8** Silence.
 - **82.8–91.2** Chord, title block. End.

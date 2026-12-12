@@ -14,13 +14,14 @@ export const VO = [
 export const CUE = {
   valvesOff: [0.6, 1.4],        // valve block lifts away
   unwind: [1.2, 3.6],           // the trumpet unwinds into a straight tube
-  dim: 3.6, dimNum: 4.0,         // dimension line, then "1.48 m"
+  dim: 3.6, dimNum: 4.0,         // dimension line, then "4 ft 10 in"
   cutSweep: [7.2, 8.4],          // section plane sweeps down to the tube's centreline
-  lipsIn: [8.4, 9.0],            // lips slide in and press the rim
-  dyeEnergy: [9.0, 10.2],
+  lipsIn: [9.1, 9.8],            // the player's face slides in; the lips seal round the rim
+  dyeEnergy: [9.8, 11.0],
   musicOut1: 11.4,
   buzz: 12.0,                    // first lip opening (downbeat)
   slowTag: 12.6,
+  faceOff: 22.6,                 // the face leaves the picture with the camera; hidden from here
   dyeTrans: [21.6, 24.0],        // green travels mouthpiece → bell
   ring: 24.0,                    // the tube's note: B♭3 (n = 2)
   crane: 28.8,
@@ -33,14 +34,14 @@ export const CUE = {
   musicOut2: 43.2,
   press: 43.8,                   // valve 2 goes down
   loopDye: [43.9, 44.9],
-  plus: 45.0,                    // "+8.8 cm"
+  plus: 45.0,                    // "+3.5 in"
   combos: 49.2,                  // seven lengths, one per beat
   aside: [55.2, 56.4],           // trumpet moves to its place in the row
   tbLand: [55.8, 56.4],
   tbDye: [56.4, 57.6],
   slide: 59.4,                   // positions 1…7, one per beat
-  slideBack: [64.2, 64.8],
-  family: 64.8,
+  slideBack: [65.4, 65.4],       // the slide is home again at the cut to the stage (no move on screen)
+  family: 65.4,                  // cut to the stage, on "family"
   octave: [69.0, 70.2],          // trumpet B♭3, then trombone B♭2
   hnLand: [71.4, 72.0], hnDye: [72.0, 73.2], hnNote: 73.2,
   tuLand: [75.0, 75.6], tuDye: [75.6, 76.4], tuNote: 76.2,

@@ -7,6 +7,8 @@ import { makePost } from './post.js';
 import { SHARED } from './mat.js';
 import { PAL, TR, TB, trumpet, trombone, horn, tuba } from './instruments.js';
 import { FULL, VO, CUE, COMBOS, SLOW, BEAT } from './timeline.js';
+import { makeFace } from './face.js';
+import { makeStage } from './stage.js';
 
 THREE.ColorManagement.enabled = false;
 const QS = new URLSearchParams(location.search);
@@ -36,6 +38,10 @@ const post = makePost(renderer, scene, camera, W, H, PAL, 2);
 
 // ───────────────────────── instruments ─────────────────────────
 const T = trumpet(), B = trombone(), Hn = horn(), U = tuba();
+const FACE = makeFace(PAL); T.inner.add(FACE.group);
+// the stage for the family scene; its boards sit at the trombone's shadow height, and the horn and tuba are raised so
+// that every instrument's shadow falls on the boards
+const FLOOR = -.108, STAGE = makeStage(FLOOR - .004); scene.add(STAGE.group);
 const ALL = [T, B, Hn, U];
 B.windOrder = Hn.windOrder = U.windOrder = 'end';   // the family rolls up from the bell end, one bend after another
 B.stagger = Hn.stagger = U.stagger = .75;
@@ -87,7 +93,7 @@ const CAMS = [
     K(0, 34, -22, 1.38, 0, 0, -.02), K(1.2, 33, -20, 1.5, 0, 0, -.02), K(3.6, 30, -12, 2.85, 0, 0, -.02), K(7.0, 29, -8, 2.75, 0, 0, -.02),
   ],
   [ // shots 2–3: to the mouthpiece end, crane down through the cut, close on the cup; slow push-in during the buzz
-    K(7.2, 29, -8, 2.75, 0, 0, -.02), K(8.6, 18, 6, .62, RIM.x + .10, 0, 0), K(10.2, 12, 8, .26, RIM.x + .03, 0, 0),
+    K(7.2, 29, -8, 2.75, 0, 0, -.02), K(8.4, 16, 6, .42, RIM.x + .07, 0, 0), K(9.1, 13, 8, .29, RIM.x + .04, 0, 0), K(10.2, 12, 8, .26, RIM.x + .03, 0, 0),
     K(12.0, 10, 6, .21, RIM.x + .02, 0, 0), K(21.6, 9, 2, .175, RIM.x + .018, 0, 0),
   ],
   [ // shot 4: follow the force along the tube (low tracking), then shot 5: crane up to the whole tube, ladder beside it
@@ -102,15 +108,16 @@ const CAMS = [
   [ // shot 8: pull out, locked high view, seven lengths; shot 9: trumpet to the row, trombone lands, follow its slide
     K(46.8, 38, -16, .76, V2.x + .085, 0, V2.z + .05), K(48.6, 58, -6, 1.55, .19, 0, -.02), K(55.2, 59, -6, 1.55, .19, 0, -.02),
     K(56.6, 34, -10, 2.5, -.85, 0, .02), K(58.4, 24, 6, 1.8, -.37, 0, .02), K(59.4, 20, 10, 1.7, -.25, 0, .02),
-    K(63.2, 18, 12, 1.8, .22, 0, .02), K(64.8, 24, 8, 2.2, -.20, 0, .02),
+    K(63.2, 18, 12, 1.8, .22, 0, .02), K(65.4, 18.5, 12, 1.84, .22, 0, .02),   // hold on position 7 to the cut
   ],
-  [ // the family row grows; crane up over the unwinding; the chord; wind back up
-    K(64.8, 24, 8, 2.2, -.20, 0, .02), K(67.6, 28, -2, 3.1, -1.10, 0, .02), K(70.4, 30, -4, 3.4, -.95, 0, .02),
-    K(73.4, 31, -6, 4.6, -.55, 0, .06), K(76.4, 32, -6, 6.2, -.05, 0, .08), K(77.4, 40, -4, 6.8, .02, 0, .04),
-    K(79.8, 62, -2, 9.1, .26, 0, .02), K(84.6, 64, -2, 9.0, .26, 0, .02), K(87.6, 36, -6, 6.9, -.02, 0, .30), K(94.0, 35, -7, 6.8, -.02, 0, .30),
+  [ // cut to the stage, curtains open; push in to the row as it grows; crane up over the unwinding; the chord; down to the row between the drapes
+    K(65.4, 12, 0, 14.5, -.1, 2.2, .3), K(66.8, 12.5, 0, 14.1, -.1, 2.15, .3), K(68.4, 19, -2, 7.6, -.6, .45, .1),
+    K(70.6, 20, -3, 7.3, -.4, .4, .1), K(73.4, 21, -3, 7.7, -.1, .4, .1), K(76.4, 22, -2, 8.1, .05, .4, .1),
+    K(77.4, 26, -2, 8.7, .1, .3, .1), K(79.8, 40, -1, 9.8, .1, 0, .05), K(84.6, 41, -1, 9.8, .1, 0, .05),
+    K(87.6, 9, -1, 12.6, -.05, .8, .3), K(94.0, 8, 0, 12.0, -.05, .7, .3),   // the row sits above the title block
   ],
 ];
-const CAM_CUTS = [7.2, 21.6, 40.2, 46.8, 64.8];
+const CAM_CUTS = [7.2, 21.6, 40.2, 46.8, CUE.family];
 const CAMKEYS = ['el', 'az', 'd', 'x', 'y', 'z'];
 function hermite(keys, t) {
   const n = keys.length; let i = 0; while (i < n - 2 && t > keys[i + 1].t) i++;
@@ -145,6 +152,10 @@ const scrV = v => scr(v.x, v.y, v.z);
 // ───────────────────────── colour helpers ─────────────────────────
 const setDye = (m, front, colB, back = 0) => { const u = m.material.uniforms; u.front.value = front; if (colB) u.colB.value.copy(colB); u.back.value = back; };
 const lerpC = (a, b, k) => a.clone().lerp(b, k);
+// US customary lengths: metres → "4 ft 10 in" (to the nearest inch; whole feet drop the inches)
+const ftInN = m => { const i = Math.round(m / .0254); return [Math.floor(i / 12), i % 12]; };
+const ftIn = m => { const [f, i] = ftInN(m); return i ? `${f} ft ${i} in` : `${f} ft`; };
+const ftInParts = m => { const [f, i] = ftInN(m); return i ? [[String(f), 'ft'], [String(i), 'in']] : [[String(f), 'ft']]; };
 
 // ───────────────────────── one frame: state ─────────────────────────
 const STATE = {};
@@ -216,18 +227,17 @@ function sceneAt(t) {
   // section cut: sweeps down at 7.2 (trumpet); stays
   const cutT = t < CUE.cutSweep[0] ? 1e3 : lerp(.034, 0, ss(seg(t, CUE.cutSweep[0], CUE.cutSweep[1])));
   if (SECTION) T.setCut(cutT);
-  // lips: slide in, press, buzz (×1/200), leave
-  const lipsVis = t >= CUE.lipsIn[0] && t < CUE.lipsOut[1];
-  T.lipU.visible = T.lipL.visible = lipsVis;
-  if (lipsVis) {
-    const inK = eo(seg(t, CUE.lipsIn[0], CUE.lipsIn[1])), outK = ei(seg(t, CUE.lipsOut[0], CUE.lipsOut[1]));
+  // the player's face: slides in, the lips seal round the rim and buzz (×1/200); it leaves the picture with the camera
+  const faceVis = t >= CUE.lipsIn[0] && t < CUE.faceOff;
+  FACE.group.visible = faceVis;
+  if (faceVis) {
+    const slide = 130 * (1 - eo(seg(t, CUE.lipsIn[0], CUE.lipsIn[1])));          // mm from contact
     const n = trumpetN(t), ph = phaseT(t);
     const tight = 1 - (n - 2) * .09;
     const gap = .0034 * buzzAmp(t) * tight * Math.pow(Math.max(0, Math.sin(ph)), .8);
-    const x = -T.mpLen - .006 - .05 * (1 - inK) - .08 * outK;
-    T.lipU.position.set(x, .0068 + gap / 2, 0); T.lipL.position.set(x, -.0068 - gap / 2, 0);
-    const lipDye = t < CUE.dyeEnergy[0] ? -1 : lerp(-.009, .009, eo(seg(t, CUE.dyeEnergy[0], CUE.dyeEnergy[0] + .5)));
-    setDye(T.lipU, lipDye, COL.energy); setDye(T.lipL, lipDye, COL.energy);
+    FACE.group.position.set(-T.mpLen + .0015 - slide * .001, 0, 0);
+    FACE.update(slide - 1.5, gap * 1000 / 2, 1 - ss(clamp(slide / 4)));
+    setDye(FACE.mesh, t < CUE.dyeEnergy[0] ? -9 : lerp(-2, 0, eo(seg(t, CUE.dyeEnergy[0], CUE.dyeEnergy[0] + .7))), COL.energy);
     st.gap = gap;
   }
   // standing wave in the trumpet bore
@@ -264,13 +274,14 @@ function sceneAt(t) {
     for (const m of [B.stayIn, ...B.bellParts]) setDye(m, t < CUE.tbDye[1] - .2 ? -1 : 9, COL.trans);
     if (SECTION) B.setCut(t < CUE.tbDye[0] ? 1e3 : lerp(.03, 0, ss(seg(t, CUE.tbDye[0], CUE.tbDye[0] + .8))));
   }
+  STAGE.group.visible = t >= CUE.family;
   // ── horn and tuba: land, dye, (later) unwind
   for (const [ins, land, dyeR, key] of [[Hn, CUE.hnLand, CUE.hnDye, 'horn'], [U, CUE.tuLand, CUE.tuDye, 'tuba']]) {
     const vis = t >= land[0]; ins.group.visible = vis; if (!vis) continue;
     const landY = .8 * (1 - ei(seg(t, land[0], land[1])));
     let w = 1, cs = [0, 0];
     if (t >= CUE.extrasOff[0]) { w = 1 - ss(seg(t, CUE.unwindAll[0], CUE.unwindAll[1])) + ss(seg(t, CUE.rewindAll[0], CUE.rewindAll[1])); ins.update(0); cs = straightCentre(ins); }
-    pose(ins, w, ROW[key], cs, landY);
+    pose(ins, w, ROW[key], cs, landY + FLOOR - ins.yGround);
     setDye(ins.mpMesh, t < dyeR[0] ? -1 : .2 * eo(seg(t, dyeR[0], dyeR[0] + .4)), COL.energy);
     setDye(ins.mesh, t < dyeR[0] + .15 ? -1 : (ins.L + .1) * seg(t, dyeR[0] + .15, dyeR[1]), COL.trans);
     for (const m of ins.extraMeshes) setDye(m, t < dyeR[1] - .3 ? -1 : 9, COL.ctrl);
@@ -299,9 +310,11 @@ const F = {
   head: '650 64px Inter', big: '640 132px Inter', bigU: '400 92px Inter', name: '600 30px Inter', line: '400 18px Inter',
   sec: '600 22px Inter', mono: '500 19px "Plex Mono"', fig: '500 15px "Plex Mono"', sub: '450 34px Inter', small: '500 15px "Plex Mono"',
 };
-function txt(id, s, x, y, font, col, { align = 'left', ls = 0, alpha = 1, pass = false, base = 'alphabetic' } = {}) {
+function txt(id, s, x, y, font, col, { align = 'left', ls = 0, alpha = 1, pass = false, base = 'alphabetic', halo = 5 } = {}) {
   g.save(); g.font = font; g.fillStyle = col; g.globalAlpha = alpha; g.textAlign = align; g.textBaseline = base;
   g.letterSpacing = ls + 'px';
+  // a paper-coloured halo: invisible on the ground, it keeps text readable where it crosses the picture
+  if (halo) { g.strokeStyle = PAL.paper; g.lineWidth = halo; g.lineJoin = 'round'; g.globalAlpha = alpha * .85; g.strokeText(s, x, y); g.globalAlpha = alpha; }
   g.fillText(s, x, y);
   const m = g.measureText(s), w = m.width, a = m.actualBoundingBoxAscent, d = m.actualBoundingBoxDescent;
   const x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2;
@@ -358,7 +371,7 @@ function ladder(t, st) {
     * (1 - ss(seg(t, 40.4, 40.9)) * (1 - ss(seg(t, 48.9, 49.3))));
   if (a < .01) return;
   const { x, y0, px, w } = LAD;
-  txt('lad.h', 'HARMONICS OF ONE 1.48 m TUBE', x, y0 - 19 * px - 70, F.small, PAL.grey, { alpha: a, ls: 1.8 });
+  txt('lad.h', `HARMONICS OF ONE ${ftIn(TR.L).toUpperCase()} TUBE`, x, y0 - 19 * px - 70, F.small, PAL.grey, { alpha: a, ls: 1.8 });
   line([[x, y0 + 14], [x, y0 - 19 * px - 30]], PAL.ink, 1.2, a * .5);
   const nNow = trumpetN(t), ringOn = t >= CUE.ring && t < 36.4;
   for (const [n, hz] of HARM) {
@@ -397,7 +410,7 @@ function comboTable(t, st) {
     const c = COMBOS[k], add = c.reduce((s, v) => s + loops[v], 0) * 100;
     const kk = eo(seg(t, CUE.combos + k * BEAT, CUE.combos + k * BEAT + .2));
     const name = c.length ? c.join(' + ') : 'open';
-    const s = `${name.padEnd(11)} ${('+' + add.toFixed(1) + ' cm').padStart(9)}    ${notes[k]}`;
+    const s = `${name.padEnd(11)} ${('+' + (add / 2.54).toFixed(1) + ' in').padStart(9)}    ${notes[k]}`;   // add: centimetres
     txt('tab.' + k, s, x, y + 30 + k * 27, F.mono, k === rows ? PAL.ink : PAL.mid, { alpha: a * kk });
   }
 }
@@ -405,9 +418,15 @@ function comboTable(t, st) {
 function bigNum(id, t, t0, t1, x, y, num, unit, sub) {
   if (t < t0 || t > t1 + .4) return;
   const k = ss(seg(t, t0, t0 + .35)) * (1 - ss(seg(t, t1, t1 + .4)));
-  g.save(); g.font = F.big; const w = (g.letterSpacing = '-4px', g.measureText(num).width); g.restore();
-  txt(id + '.n', num, x, y, F.big, PAL.ink, { alpha: k, ls: -4 });
-  txt(id + '.u', unit, x + w + 10, y, F.bigU, PAL.grey, { alpha: k });
+  const parts = Array.isArray(num) ? num : [[num, unit]];
+  let cx = x;
+  parts.forEach(([n, u], i) => {
+    g.save(); g.font = F.big; g.letterSpacing = '-4px'; const w = g.measureText(n).width; g.restore();
+    txt(id + '.n' + i, n, cx, y, F.big, PAL.ink, { alpha: k, ls: -4 });
+    g.save(); g.font = F.bigU; const wu = g.measureText(u).width; g.restore();
+    txt(id + '.u' + i, u, cx + w + 10, y, F.bigU, PAL.grey, { alpha: k });
+    cx += w + 10 + wu + 26;
+  });
   if (sub) txt(id + '.s', sub, x + 4, y + 50, F.line, PAL.mid, { alpha: k });
 }
 // dimension line along a straight tube (world points a → b, offset toward the camera)
@@ -465,19 +484,19 @@ function overlay(t, st) {
   fig(t, 7.6, 21.6, 'FIG. 2 · THE SOURCE: LIPS ON A CUP');
   fig(t, 21.8, 40.2, 'FIG. 3 · THE RESONATOR: ONE TUBE OF AIR');
   fig(t, 40.4, 55.2, 'FIG. 4 · THE CONTROL: THREE VALVES');
-  fig(t, 55.6, 64.8, 'FIG. 5 · TROMBONE: ONE SLIDE');
-  fig(t, 65.0, 88.0, 'FIG. 6 · THE BRASS FAMILY, TRUE LENGTHS');
+  fig(t, 55.6, CUE.family, 'FIG. 5 · TROMBONE: ONE SLIDE');
+  fig(t, CUE.family + .2, 86.0, 'FIG. 6 · THE BRASS FAMILY, TRUE LENGTHS');
   // shot 1: the straight tube's length
   if (t >= CUE.dim && t < 7.9) {
     T.group.updateMatrixWorld(true);
     const a = T.world(-T.mpLen, 0, 0), b = T.world(T.L, 0, 0);
     dimLine('dim.t', t, CUE.dim, 7.0, a, b, '', .16, { big: true });
-    bigNum('n148', t, CUE.dimNum, 7.4, 760, 300, '1.48', 'm', 'of tube, end to end');
+    bigNum('n148', t, CUE.dimNum, 7.4, 760, 300, ftInParts(TR.L), null, 'of tube, end to end');
   }
   // shot 2–3: lips + mouthpiece label, buzz readouts
-  if (t >= 9.4 && t < 22.4) {
+  if (t >= 9.8 && t < 22.4) {
     const anchor = T.world(-T.mpLen * .55, .0, .009);
-    label('lab.lips', t, 9.6, 21.6, anchor, [1120, 250], 'Lips + mouthpiece', 'energy: every note starts as a buzz', PAL.energy);
+    label('lab.lips', t, 10.0, 21.6, anchor, [1120, 250], 'Lips + mouthpiece', 'energy: every note starts as a buzz', PAL.energy);
   }
   if (t >= CUE.slowTag && t < 22.0) {
     const a = ss(seg(t, CUE.slowTag, CUE.slowTag + .4)) * (1 - ss(seg(t, 21.6, 22.0)));
@@ -518,7 +537,7 @@ function overlay(t, st) {
     const a = T.world(p.btnTop.x, p.btnTop.y, p.btnTop.z);   // the button
     label('lab.v2', t, 43.2, 46.8, a, [300, 210], 'Valve 2', 'control: adds a loop of tube', PAL.accent);
   }
-  bigNum('n88', t, CUE.plus, 48.6, 1240, 640, '+8.8', 'cm', 'of tube: one semitone lower');
+  bigNum('n88', t, CUE.plus, 48.6, 1240, 640, '+' + (TR.valves.find(v => v.id === 2).loop / .0254).toFixed(1), 'in', 'of tube: one semitone lower');
   comboTable(t, st);
   // shot 9: slide
   if (t >= 57.2 && t < 64.8) {
@@ -526,10 +545,10 @@ function overlay(t, st) {
     const d = B.params.d, c = B.at(TB.sl + d + Math.PI * TB.Rc / 2);
     label('lab.slide', t, 57.4, 64.2, B.world(c.x, .01, c.z), [1240, 250], 'Slide', 'control: seven positions, a semitone apart', PAL.ctrl);
   }
-  if (t >= CUE.slide && t < 67.0) {
+  if (t >= CUE.slide && t < CUE.family) {   // gone at the cut to the stage
     // position marks along the slide, appearing as the crook reaches them
     B.group.updateMatrixWorld(true);
-    const a = 1 - ss(seg(t, 64.6, 65.2));
+    const a = 1;                                     // held to the cut
     for (let n = 1; n <= 7; n++) {
       const tn = CUE.slide + (n - 1) * BEAT; if (t < tn) continue;
       const d = TB.pos(n), c = B.at(TB.sl + d + Math.PI * TB.Rc / 2);
@@ -537,9 +556,9 @@ function overlay(t, st) {
       txt('pos.' + n, String(n), p[0], p[1], F.mono, n === Math.min(7, Math.floor((t - CUE.slide) / BEAT) + 1) ? PAL.ink : PAL.grey, { align: 'center', alpha: a, pass: true });
     }
     if (t >= CUE.slide + 6 * BEAT) {
-      const ra = 1 - ss(seg(t, 66.2, 66.6));                 // the readout outlasts the position marks
+      const ra = 1;
       txt('slide7', 'POSITION 7', 1240, 720, F.mono, PAL.ink, { ls: 1.5, alpha: ra });
-      txt('slide7b', `+${(TB.pos(7) * 2).toFixed(2)} m of tube`, 1240, 752, F.line, PAL.mid, { alpha: ra });
+      txt('slide7b', `+${ftIn(TB.pos(7) * 2)} of tube`, 1240, 752, F.line, PAL.mid, { alpha: ra });
     }
   }
   // family labels
@@ -550,15 +569,15 @@ function overlay(t, st) {
     const p = to(scrV(a)); p[0] = clamp(p[0], 80, W - 330); p[1] = clamp(p[1], 140, H - 190);
     label(id, t, t0, t1, a, p, name, len, PAL.trans, { secondary: false });
   };
-  famLab(T, 'f.t', 68.4, 77.4, 'Trumpet', '1.48 m', p => [p[0] - 10, p[1] + 150]);
-  famLab(B, 'f.b', 69.2, 77.4, 'Trombone', '2.70 m · one octave lower', p => [p[0] - 10, p[1] + 150]);
-  famLab(Hn, 'f.h', 72.4, 77.4, 'Horn in F', '3.70 m, coiled', p => [p[0] - 10, p[1] + 150]);
-  famLab(U, 'f.u', 75.3, 77.4, 'B♭ tuba', '5.50 m', p => [p[0] - 10, p[1] + 150]);
+  famLab(T, 'f.t', 68.4, 77.4, 'Trumpet', ftIn(TR.L), p => [p[0] - 10, p[1] + 150]);
+  famLab(B, 'f.b', 69.2, 77.4, 'Trombone', ftIn(TB.L) + ' · one octave lower', p => [p[0] - 80, p[1] + 150]);   // left, clear of the horn's label
+  famLab(Hn, 'f.h', 72.4, 77.4, 'Horn in F', ftIn(Hn.L) + ', coiled', p => [p[0] + 15, p[1] + 150]);
+  famLab(U, 'f.u', 75.3, 77.5, 'B♭ tuba', ftIn(U.L), p => [p[0] - 10, p[1] + 150]);   // a beat's tenth longer: "18 ft 1 in" needs 2 s
   // the unwound family: dimension lines at true scale
   if (t >= CUE.dims && t < 86.4) {
-    for (const [ins, lab] of [[T, '1.48 m'], [B, '2.70 m'], [Hn, '3.70 m'], [U, '5.50 m']]) {
+    for (const [ins, lab] of [[T, ftIn(TR.L)], [B, ftIn(TB.L)], [Hn, ftIn(Hn.L)], [U, ftIn(U.L)]]) {
       ins.group.updateMatrixWorld(true);
-      dimLine('dim.' + ins.name, t, CUE.dims + ALL.indexOf(ins) * .15, 85.6, ins.world(ins === T ? -T.mpLen : 0, 0, 0), ins.world(ins.L, 0, 0), lab, -.2);   // the trumpet's 1.48 m counts its mouthpiece
+      dimLine('dim.' + ins.name, t, CUE.dims + ALL.indexOf(ins) * .15, 85.6, ins.world(ins === T ? -T.mpLen : 0, 0, 0), ins.world(ins.L, 0, 0), lab, -.2);   // the trumpet's length counts its mouthpiece
     }
   }
   if (st.chord > .01 && STATE.wAll < .02) {
@@ -608,7 +627,6 @@ window.TEXTS = t => { renderAt(t); return TX; };
   at(CUE.ring, 'note', { inst: 'trumpet', p: 58, d: 4.4 });          // B♭3
   for (const [tt, n] of CUE.rungs) at(tt, 'note', { inst: 'trumpet', p: 58 + Math.round(semi(n)), d: n === 6 ? 1.6 : 1.15 });
   at(CUE.ladder, 'draw'); at(CUE.gap, 'tick');
-  at(CUE.lipsOut[0], 'lift', { soft: 1 });
   at(CUE.rewind[0], 'unwind', { d: CUE.rewind[1] - CUE.rewind[0] });
   at(CUE.valvesIn[0], 'descend'); at(CUE.valvesIn[1], 'land');
   at(CUE.valvesIn[1] + .05, 'dye', { sys: 'ctrl' });
@@ -623,7 +641,6 @@ window.TEXTS = t => { renderAt(t); return TX; };
   at(CUE.tbLand[0], 'descend'); at(CUE.tbLand[1], 'land');
   cut(CUE.tbDye[0], { d: .8 }); at(CUE.tbDye[0], 'dye', { sys: 'all' });
   for (let n = 1; n <= 7; n++) { const tn = CUE.slide + (n - 1) * BEAT; if (n > 1) at(tn - .36, 'slidemove', { d: .36 }); at(tn, 'note', { inst: 'trombone', p: 53 - (n - 1), d: n === 7 ? 1.4 : .55 }); }
-  at(CUE.slideBack[0], 'slidemove', { d: .6, back: 1 });
   at(CUE.octave[0], 'note', { inst: 'trumpet', p: 58, d: 1.1 }); at(CUE.octave[1], 'note', { inst: 'trombone', p: 46, d: 1.5 });
   at(CUE.hnLand[0], 'descend'); at(CUE.hnLand[1], 'land'); cut(CUE.hnDye[0], { d: .8 }); at(CUE.hnNote, 'note', { inst: 'horn', p: 53, d: 1.6 });
   at(CUE.tuLand[0], 'descend'); at(CUE.tuLand[1], 'land', { big: 1 }); cut(CUE.tuDye[0], { d: .8 }); at(CUE.tuNote, 'note', { inst: 'tuba', p: 34, d: 1.8 });

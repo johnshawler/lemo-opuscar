@@ -3,9 +3,8 @@
   "id": "v01",
   "voice": "af_heart",
   "speed": 0.95,
-  "text": "Unwind a trumpet, and this is all it is: one and a half metres of brass tube.",
-  "sub": "Unwind a trumpet, and this is all it is: 1.5 metres of brass tube.",
-  "asr": "Unwind a trumpet, and this is all it is: one and a half meters of brass tube."
+  "text": "Unwind a trumpet, and this is all it is: nearly five feet of brass tube.",
+  "sub": "Unwind a trumpet, and this is all it is: nearly five feet of brass tube."
  },
  {
   "id": "v02",
@@ -25,8 +24,8 @@
   "id": "v04",
   "voice": "af_heart",
   "speed": 0.95,
-  "text": "On its own, that's just a raspberry.",
-  "sub": "On its own, that's just a raspberry."
+  "text": "On its own, that's just blowing a raspberry.",
+  "sub": "On its own, that's just blowing a raspberry."
  },
  {
   "id": "v05",
@@ -103,16 +102,16 @@
   "id": "v15",
   "voice": "af_heart",
   "speed": 0.95,
-  "text": "Three point seven metres, coiled, for the horn.",
-  "sub": "3.7 metres, coiled, for the horn.",
-  "asr": "3.7 meters, coiled for the horn."
+  "text": "Twelve feet, coiled, for the horn.",
+  "sub": "12 feet, coiled, for the horn.",
+  "asr": "12 feet, coiled for the horn."
  },
  {
   "id": "v16",
   "voice": "af_heart",
   "speed": 0.95,
-  "text": "Five and a half for the tuba.",
-  "sub": "5.5 for the tuba."
+  "text": "Eighteen for the tuba.",
+  "sub": "18 for the tuba."
  },
  {
   "id": "v17",

@@ -225,12 +225,6 @@ export function trumpet() {
       const b0 = new THREE.Vector3(xL(330 * G.k), yL(dep.bell), zL(13 * G.k)), b1 = new THREE.Vector3(xL(330 * G.k), yL(dep.low), zL(-54 * G.k));
       const rod = fit(new THREE.Mesh(cylinder(.0015, 0, b0.distanceTo(b1), 12), metal()));
       rod.position.copy(b0); rod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b1.clone().sub(b0).normalize());
-      // lips (energy): two pads at the rim
-      const lipG = ellipsoid(.0075, .0068, .017, 32, 16);
-      ins.lipU = ins.add(new THREE.Mesh(lipG, makeMat({ colA: PAL.neutral, colB: PAL.energy, edge: .003 })));
-      ins.lipL = ins.add(new THREE.Mesh(lipG, makeMat({ colA: PAL.neutral, colB: PAL.energy, edge: .003 })));
-      ins.lipU.userData.nocut = ins.lipL.userData.nocut = true;
-      ins.lipU.visible = ins.lipL.visible = false;
     },
   });
   ins.sValves = sV3a; ins.layout = G;
