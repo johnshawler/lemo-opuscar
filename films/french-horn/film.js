@@ -200,7 +200,7 @@ function hermite(keys, t) {
   return o;
 }
 // the engraved plates III and V are locked (a sheet on the bed); the camera moves on when the present day returns
-const LOCKS = [[44.8, 48.0], [65.25, 69.8]];
+const LOCKS = [[44.6, 48.0], [65.25, 69.8]];
 function camAt(t) {
   for (const [a, b] of LOCKS) if (t >= a && t < b) t = a;
   let si = 0; while (si < CAM_CUTS.length && t >= CAM_CUTS[si]) si++;
@@ -216,10 +216,6 @@ function camAt(t) {
 const V3 = new THREE.Vector3();
 const scr = (x, y, z) => { V3.set(x, y, z).project(camera); return [(V3.x + 1) / 2 * W, (1 - V3.y) / 2 * H, V3.z]; };
 const scrV = v => scr(v.x, v.y, v.z);
-if (QS.has('probe')) {     // layout probe for placing the room: screen → floor, floor → screen
-  window.PROBE = (sx, sy) => { const v = new THREE.Vector3(sx / W * 2 - 1, 1 - sy / H * 2, .5).unproject(camera), d = v.sub(camera.position).normalize(), k = -camera.position.y / d.y; return [camera.position.x + d.x * k, camera.position.z + d.z * k]; };
-  window.SCR = (x, y, z) => scr(x, y, z);
-}
 
 // ───────────────────────── one frame: state ─────────────────────────
 const STATE = {};
@@ -401,7 +397,8 @@ function ladderAt(t) {
     for (const r of CUE.rotors) base -= r.semi * ss(seg(t, r.turn - .2, r.turn + .2)) * (1 - ss(seg(t, r.up, r.up + .3)));
   }
   if (t >= CAM_CUTS[3]) {
-    base = BASE.F; head = 'LADDER · DOUBLE HORN, F AND B♭ SIDES'; hk = 'FB';
+    base = BASE.F;
+    if (t >= 69.8) { head = 'LADDER · DOUBLE HORN, F AND B♭ SIDES'; hk = 'FB'; }      // once plate V has named it
     for (const [p, r] of PRESSES) base += 5 * ss(seg(t, p + .1, p + .9)) * (1 - ss(seg(t, r, r + .6)));
   }
   const lit = n => {
@@ -585,12 +582,14 @@ function overlayCC(t, st) {
   if (t >= 69.9 && t < 75.1) label('thumb', t, 70.0, 74.6, new THREE.Vector3(ROTT.x, ROTT.y + .02, ROTT.z), [600, 800], 'Thumb valve', 'sends the air through the F coil, or past it', st.thumb > .5 ? PAL.accent : PAL.ctrl);
   const TUBE0 = 69.95;
   if (t >= TUBE0 && t < CUE.end + .4) {
-    const pB = st.thumb > .5, ky = pB ? 'B' : 'F', t0s = [TUBE0, CUE.press, CUE.release, CUE.press2];
-    let t0 = TUBE0; for (const q of t0s) if (t >= q) t0 = q;
-    const k = ss(seg(t, t0 + .02, t0 + .3)) * (1 - ss(seg(t, CUE.end, CUE.end + .4)));
-    txt('tube.k', 'TUBE IN PLAY', 112, 836, F.small, PAL.grey, { alpha: (1 - ss(seg(t, CUE.end, CUE.end + .4))) * ss(seg(t, TUBE0, TUBE0 + .35)), ls: 2 });
-    txt('tube.v' + ky, pB ? '2.77 m' : '3.70 m', 112, 876, F.val, PAL.ink, { alpha: k });
-    txt('tube.s' + ky, pB ? 'horn in B♭' : 'horn in F', 112, 904, F.line, PAL.mid, { alpha: k });
+    // both sides listed; the one the air takes is lit (the thumb's dot beside it), the other greyed
+    const out = 1 - ss(seg(t, CUE.end, CUE.end + .4)), a0 = ss(seg(t, TUBE0, TUBE0 + .35)) * out, th = clamp(st.thumb);
+    txt('tube.k', 'TUBE IN PLAY', 112, 832, F.small, PAL.grey, { alpha: a0, ls: 2 });
+    [['F', '3.70 m', 'horn in F', 1 - th, 872], ['B', '2.77 m', 'horn in B♭', th, 910]].forEach(([ky, v, sub, on, y]) => {
+      txt('tube.v' + ky, v, 112, y, F.val, on > .5 ? PAL.ink : PAL.grey, { alpha: a0 * (.45 + .55 * on) });
+      txt('tube.s' + ky, sub, 214, y, F.line, PAL.mid, { alpha: a0 * (.45 + .55 * on) });
+      if (on > .02) dot(96, y - 9, PAL.accent, 5 * on, a0);
+    });
   }
   marginRows(t);
   // ending
@@ -776,8 +775,8 @@ function overlayEngraving(t, st, S) {
 const SEC = [
   { id: 'A', t0: 0, t1: 11.2, mode: 1, plate: 'hunt' },
   { id: 'B', t0: 11.2, t1: 28.8, mode: 0 },
-  { id: 'C1', t0: 28.8, t1: 44.8, mode: 1, plate: 'treatise' },
-  { id: 'C2', t0: 44.8, t1: 48.0, mode: 1, plate: 'mozart' },
+  { id: 'C1', t0: 28.8, t1: 44.6, mode: 1, plate: 'treatise' },
+  { id: 'C2', t0: 44.6, t1: 48.0, mode: 1, plate: 'mozart' },
   { id: 'C3', t0: 48.0, t1: 53.8, mode: 1, plate: 'patent' },
   { id: 'D', t0: 53.8, t1: 65.25, mode: 0 },
   { id: 'E', t0: 65.25, t1: 69.8, mode: 1, plate: 'catalogue' },
