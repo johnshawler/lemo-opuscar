@@ -576,7 +576,7 @@ function overlayCC(t, st) {
     txt('call', 'A HUNTING CALL · RUNGS 8 TO 16', 112, 860, F.small, PAL.ink, { alpha: k, ls: 1.6 });
   }
   // shot 4: rotors
-  if (t >= 54.2 && t < 58.7) label('rot', t, 54.3, 58.3, new THREE.Vector3(ROT2.x, ROT2.y + .02, ROT2.z), [1010, 180], 'Rotor', 'a quarter turn opens its loop', rotorOn(2, t) > .5 ? PAL.accent : PAL.ctrl, { align: 'right' });
+  if (t >= 54.2 && t < 58.7) label('rot', t, 54.3, 58.3, new THREE.Vector3(ROT2.x, ROT2.y + .02, ROT2.z), [720, 180], 'Rotor', 'a quarter turn opens its loop', rotorOn(2, t) > .5 ? PAL.accent : PAL.ctrl);   // text right of the dot, clear of the leader
   rotorRows(t);
   // shot 5: the double horn (its name was engraved on plate V); the thumb valve; the tube in play
   if (t >= 69.9 && t < 75.1) label('thumb', t, 70.0, 74.6, new THREE.Vector3(ROTT.x, ROTT.y + .02, ROTT.z), [600, 800], 'Thumb valve', 'sends the air through the F coil, or past it', st.thumb > .5 ? PAL.accent : PAL.ctrl);
