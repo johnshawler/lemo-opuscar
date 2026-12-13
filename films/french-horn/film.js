@@ -586,8 +586,8 @@ function overlayCC(t, st) {
     const out = 1 - ss(seg(t, CUE.end, CUE.end + .4)), a0 = ss(seg(t, TUBE0, TUBE0 + .35)) * out, th = clamp(st.thumb);
     txt('tube.k', 'TUBE IN PLAY', 112, 832, F.small, PAL.grey, { alpha: a0, ls: 2 });
     [['F', '3.70 m', 'horn in F', 1 - th, 872], ['B', '2.77 m', 'horn in B♭', th, 910]].forEach(([ky, v, sub, on, y]) => {
-      txt('tube.v' + ky, v, 112, y, F.val, on > .5 ? PAL.ink : PAL.grey, { alpha: a0 * (.45 + .55 * on) });
-      txt('tube.s' + ky, sub, 214, y, F.line, PAL.mid, { alpha: a0 * (.45 + .55 * on) });
+      txt('tube.v' + ky, v, 112, y, F.val, on > .5 ? PAL.ink : PAL.grey, { alpha: a0 * (.62 + .38 * on) });
+      txt('tube.s' + ky, sub, 214, y, F.line, on > .5 ? PAL.mid : PAL.grey, { alpha: a0 * (.62 + .38 * on) });
       if (on > .02) dot(96, y - 9, PAL.accent, 5 * on, a0);
     });
   }
