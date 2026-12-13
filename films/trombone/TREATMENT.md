@@ -4,6 +4,41 @@ Style: Color-Coded Mechanism (`styles/precise-mechanism`). 1920×1080, 24 fps, a
 
 Colour roles for a trombone: **energy** (yellow) = the lips and mouthpiece; **transmission** (green) = the air column and the tube that holds it; **control** (violet) = the slide, and in the 19th century the valve; **accent** (red) = the one part that is acting now (the moving slide, the pressed trigger).
 
+## 0. Scenes (revision of 13 December 2026)
+
+The user asked for scenes around the film: history drawn in a period library style per era, with the instruments redrawn in that style; how it works in a present-day place, in the colour-coded look. The voice, the script and the timings stay; the models stay exact (same geometry, same tube lengths, slides and valve), only their drawing changes. Style rules for each part come from that style's `STYLE.md`: Woodcut Print (`styles/woodcut`), Copperplate Engraving (`styles/engraving`), Art Deco (`styles/art-deco`), Color-Coded Mechanism (`styles/precise-mechanism`).
+
+**Three ways to set the scenes, and the choice.**
+- **A. One period frame for the whole history** (every history beat an engraved plate). Unified, but the 1400s look like the 1800s and jazz looks like Beethoven.
+- **B. A style per era, one plate per beat.** The 1400s–1500s in woodcut (the period's own print), 1600s–1800s in copperplate engraving (the period's own print; music itself was engraved on copper), the jazz age in Art Deco; each beat a plate with its place. How it works in a present-day place, colour-coded.
+- **C. The present day as the frame, history as prints held in it** (a museum or a desk with prints laid on it). Elegant, but the history stays small and second-hand.
+
+**Chosen: B.** The instruments carry the continuity: the same models in every look. The present-day place is a **brass workshop today**, a rhyme with the opening plate, a Nuremberg workshop of the 1500s: the film is "made then, explained now". The player's face (from *The Brass Family*) takes the lips' place at the mouthpiece.
+
+| Part | Time | Era | Style | Plate / place | Camera | What |
+|---|---|---|---|---|---|---|
+| A1 | 0–8.6 | 1500s | Woodcut | Plate I: a brass-maker's workshop, Nuremberg. Bench, leaded window with light carved in rays, tools on pegs | locked plate, ≤3 % push | The plate carves itself (light first); the sackbut's five parts lie on the bench and fit together on twos (anticipation, strike, settle). One colour plate, brass ochre, printed only in the sackbut's cuts |
+| A2 | 8.6–17.4 | 1400s | Woodcut | Plate II: a Burgundian court: minstrels' gallery, Gothic tracery, a banner with the Burgundian saltire | hard cut (new impression), slow push | The slide trumpet: its whole body slides on one tube; then the sackbut's U-slide: two tubes over two |
+| A3 | 17.4–21.4 | 1400s–1500s | Woodcut | Plate III: a woodcut map of western Europe, sea in carved lines; ENGLAND · SACKBUT, ITALY · TROMBONE carved | hard cut, locked | Names carved on the map; the caption in the margin |
+| B1 | 21.4–28.75 | today | Color-coded | A brass workshop today: bench, pegboard, bench lamp, a tuner | the peel reveals it; close on the lips → pull out | The face at the mouthpiece (lips = energy, yellow), the air column rings, the ladder |
+| B2 | 28.75–42.5 | today | Color-coded | The same bench, overhead | locked overhead | Seven positions, seven ladders (as before) |
+| C1 | 42.5–48.9 | 1500s–1800 | Engraving | Plate IV: the sackbut over an engraved town prospect with churches; a dated scale in the border | a new sheet laid on the bed; pan along the sheet at reading zoom | Churches and town bands, three centuries |
+| C2 | 48.9–55.0 | 1808 | Engraving | Plate V: an engraved music page: three staves (alto, tenor, bass clefs), the chord | new sheet; locked, ≤2 % push | The three trombones fly in on eased arcs and land by their staves; the chord |
+| C3 | 55.0–64.4 | 1839 | Engraving | Plate VI: a maker's plate, Leipzig: the valve trombone | push to the valve; magnification roundel | The rotor in a roundel; the thumb turns it; a hand-laid wash blooms along the 0.90 m loop |
+| C4 | 64.4–68.8 | 1800s–1900s | Engraving | Plate VII: an engraved concert hall | log-zoom pull-out from the bell to the hall | The bell grows 10 → 21.6 cm |
+| D | 68.8–78.75 | 1910s–30s | Art Deco | A jazz poster: lacquer black, gold sunburst, setback skyline | doors open on the centre seam; slow dolly | The trombone in banded gold; the slide carries the one accent colour; the glissando drawn as a gold line on semitone rules |
+| E | 78.75–90 | today | Color-coded | The workshop bench, overhead | doors close / hard cut; rise | The sackbut and today's trombone side by side; same slide; title block |
+
+**How the models are redrawn.** Woodcut: each tube is black wood with white cuts along its length, wide where the light falls, a white knife halo round it; the colour plate sits in its cuts. Engraving: swelling hatch lines along each tube, a crossing family in the shadow, bare paper on the highlight; outlines in several runs; washes only where the film needs them (the 0.90 m loop). Deco: gold as a banded metal gradient across each tube, a dark engraved underline under a gold keyline, airbrush inside hard edges. Lines are measured on the sheet, so they scale with the loupe; they follow the tubes, so nothing boils.
+
+**Type in each part.** Woodcut: subtitles as letterpress captions in the bottom margin (IM Fell English); plate titles carved (IM Fell English SC); no labels on the image. Engraving: roman capitals cut glyph by glyph (Bodoni Moda), italics for names, script notes (Pinyon Script); subtitles in script on a deckled paper slip, bottom centre. Deco: Limelight title, Poiret One numbers, Josefin Sans labels; subtitles on a lacquer card with a double gold keyline that unfolds from the centre. Present day: as before (Inter, IBM Plex Mono, FIG lines).
+
+**Transitions.** Within a style: woodcut hard cuts with two frames of misregistration; engraving "a new sheet laid on the bed". Between styles: the woodcut proof peels off (to the present day); a fresh sheet is laid down over the present day (to engraving); lacquer doors split on the centre seam (to and from Deco).
+
+**Sound in each part.** Woodcut: D Dorian on low pizzicato strings and frame drum over a low drone; knife and chip foley while plates carve. Present day: the series ensemble (marimba, vibraphone, harp, glockenspiel, pizzicato). Engraving: harpsichord and string quartet; burin hiss while lines are cut, paper on each new sheet. Deco: piano, walking bass, brushes and clarinet under the trombone's glissandos. The trombone notes, the chord, the rotor and the glissandos stay as before.
+
+The shot list below is the original; where it differs from the table above, the table wins.
+
 ## 1. Three structures, and the choice
 
 **A. One instrument, five centuries.** A single trombone morphs through time while a year counter runs: the slide trumpet becomes a sackbut, the bell widens, the bore grows, a valve appears, jazz plays it. Strong continuity, but "how it works" is buried in the morphing and the explanation gets no stillness.

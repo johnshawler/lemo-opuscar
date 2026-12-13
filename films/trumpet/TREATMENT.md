@@ -4,6 +4,33 @@ Style: Color-Coded Mechanism (`styles/precise-mechanism`). 1920×1080, 24 fps, a
 
 Colour roles for a trumpet: **energy** (yellow) = the lips and the mouthpiece; **transmission** (green) = the air column and the tube that holds it; **control** (violet) = whatever changes the tube's length: keys, valves, valve slides; **accent** (red) = the one part acting now (the open key, the pressed valve).
 
+## 0. Scenes (revision of 13 December 2026)
+
+The user asked for scenes around the film: history drawn in a period library style per era, with the instruments redrawn in that style; how it works in a present-day place, in the colour-coded look. The voice, the script and the timings stay; the models stay exact, only their drawing changes. Styles: Copperplate Engraving (`styles/engraving`), Woodcut Print (`styles/woodcut`), Color-Coded Mechanism (`styles/precise-mechanism`), each by its `STYLE.md`.
+
+**Three ways, and the choice.** A: one engraved frame for all history (the 1400s look like the 1800s). B: a style per era, one plate per beat, how it works in a present-day place. C: the present day as frame, history as prints held in it (history stays second-hand). **Chosen: B**, as in *The Trombone*. No library style is ancient Egyptian, so Tutankhamun's trumpet is an **engraved antiquities plate**, the way Europe first saw Egypt (measured plates of the 1800s); the 1400s are woodcut; the Baroque to 1818 engraving. The present-day place is **a recording studio**, told by its props on the paper-white ground (no walls, which would hide the figures): a microphone on a floor stand, headphones, a straight mute, a cup mute and a bottle of valve oil, placed for each shot; the player's face (from *The Brass Family*) at the mouthpiece.
+
+| Part | Time | Era | Style | Plate / place | Camera | What |
+|---|---|---|---|---|---|---|
+| A | 0–9.6 | c. 1323 BC | Engraving | Plate I: an antiquities plate: the silver trumpet as the figure; below it the Valley of the Kings, cliffs and a rock-cut tomb entrance; a measured scale | the plate engraves itself, ≤2 % push | Outline, hatching, crossing; a cool slate wash on the silver; 57 cm engraved on the scale |
+| B | 9.6–21.6 | today | Color-coded | The studio | the print peels off; close on the lips → pull out | Lips, the air column, the keyboard strip, three rungs |
+| C | 21.6–26.4 | 1400s | Woodcut | Plate II: a castle gate with heralds' banners; carved sky | hard cut (new impression); locked | A straight 2.08 m tube folds into a loop; brass ochre in its cuts |
+| D | 26.4–38.6 | today | Color-coded | The studio | the peel; three-quarter, slow orbit | The natural trumpet's low and high test scales on the strip (as before) |
+| E1 | 38.6–42.6 | 1700s | Engraving | Plate III: a Baroque music page, two titles, clarino parts high on the staff | a new sheet laid down; locked | Bach and Handel |
+| E2 | 42.6–57.6 | 1796 | Engraving | Plate IV: a Viennese maker's plate: the keyed trumpet | push to the bell yard; magnification roundel | Keys cut on; one opens; ink curls show the air leaving; the keyed test scale on an engraved strip |
+| E3 | 57.6–61.7 | 1818 | Engraving | Plate V: a patent drawing: valves, Prussia | new sheet; locked | a patent figure (today's piston trumpet, numbered 1·2·3; not the 1818 design) |
+| F | 61.7–90 | today | Color-coded | The studio | the sheet lifts off; as before | Valves, seven lengths, the three trumpets, title block |
+
+**How the models are redrawn.** As in *The Trombone*: the same geometry in every look. Woodcut: black wood with white cuts along each tube, wide where the light falls, a white knife halo, the one colour plate (brass ochre) printed only in the instrument's cuts. Engraving: swelling hatch lines along each tube, a crossing family in the shadow, bare paper on the highlight, outlines in several runs; washes only where the film needs them. Lines are measured on the sheet, so they scale with the loupe; they follow the tubes, so nothing boils.
+
+**Type in each part.** Woodcut: subtitles as letterpress captions in the bottom margin (IM Fell English); plate titles carved (IM Fell English SC); no labels on the image. Engraving: roman capitals cut glyph by glyph (Bodoni Moda), italics for names, script notes (Pinyon Script); readouts engraved as figures; subtitles in script on a deckled paper slip, bottom centre. Present day: as before (Inter, IBM Plex Mono, FIG lines).
+
+**Transitions.** Within a style: woodcut hard cuts with two frames of misregistration; engraving "a new sheet laid on the bed". Between styles: a print peels off to reveal the present day; a fresh sheet is laid down over it to go back.
+
+**Sound in each part.** Woodcut: low pizzicato strings and frame drum over a drone; knife and chip foley while plates carve. Engraving: harp over held strings for plate I, harpsichord and string quartet for plates III–V; burin hiss while lines are cut, paper on each new sheet. Present day: the series ensemble. The instrument's own notes, scales and calls stay as before.
+
+The shot list below is the original; where it differs from the table above, the table wins.
+
 ## 1. Three structures, and the choice
 
 **A. Three answers to one problem.** A tube with no moving parts plays one ladder of notes, with gaps. The trumpet's history is three answers to the gaps: *climb* (a longer folded tube, played at the top of its ladder, where the rungs close into a scale: the Baroque clarino), *drill* (keys that open holes and shorten the tube: Haydn's keyed trumpet, 1796), *detour* (valves that lengthen it: 1818). History and mechanism are the same story.

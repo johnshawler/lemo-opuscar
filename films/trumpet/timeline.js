@@ -51,4 +51,4 @@ export const CUE = {
   end: 79.2, tags: [80.2, 80.8, 81.4], title: 85.2,
 };
 export const DMAJ_SCALE = DMAJ;
-export const CAM_CUTS = [9.6, 21.6, 42.6, 57.6, 69.6, 79.2];
+export const CAM_CUTS = [9.6, 21.6, 26.4, 38.6, 42.6, 57.6, 69.6, 79.2];

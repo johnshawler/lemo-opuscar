@@ -3,7 +3,9 @@ The Trombone: credits and third-party assets
 Music: original score written for this film, played on sampled instruments.
 Samples (CC0 1.0): VS Chamber Orchestra: Community Edition (Versilian Studios / Sam Gossner) and
   Versilian Community Sample Library (Versilian Studios). Marimba, vibraphone, harp, glockenspiel,
-  cello and double-bass pizzicato; trombone (its notes and the glissandos, resampled in code).
+  cello and double-bass pizzicato; for the period scenes, viola pizzicato, cello section, viola
+  section, solo violin, frame drum, Italian harpsichord, upright piano and clarinet; trombone (its
+  notes and the glissandos, resampled in code). The jazz brushes are synthesised in code.
   https://github.com/sgossner/VSCO-2-CE · https://github.com/sgossner/VCSL
 
 Narration: synthetic voice ("af_heart") made with the Kokoro-82M text-to-speech model by hexgrad,
@@ -14,8 +16,24 @@ Speech check: faster-whisper (MIT).
 Fonts (SIL Open Font License 1.1, licence texts in fonts/):
   Inter by Rasmus Andersson (https://github.com/rsms/inter)
   IBM Plex Mono by IBM (https://github.com/IBM/plex)
+  IM Fell English and IM Fell English SC by Igino Marini (woodcut captions and tablets)
+  Bodoni Moda by the Bodoni Moda Project Authors (https://github.com/indestructible-type/Bodoni)
+  Pinyon Script by the Pinyon Project Authors (https://github.com/SorkinType/Pinyon)
+  Noto Music by the Noto Project Authors (https://github.com/notofonts/music) (clefs, common time)
+  Limelight by Sorkin Type Co; Poiret One by the Poiret One Project Authors
+  (https://github.com/alexeiva/poiretone); Josefin Sans by the Josefin Sans Project Authors
+  (https://github.com/ThomasJockin/JosefinSansFont-master); Italiana by Santiago Orozco
 
-Software: three.js r170 (MIT, https://threejs.org). Sound effects, the lip buzz and the mix are
-  synthesised in code (numpy/scipy); no recorded effects are used.
+Map: Europe's coastline (plate III) from Natural Earth, 1:50m land, v5.1.2 (public domain,
+  https://www.naturalearthdata.com), clipped and simplified.
+
+Software: three.js r170 (MIT, https://threejs.org). The period drawing code (wc/: woodcut cutting and
+  printing; eng/: burin engraving, sheet and lettering; deco/: Art Deco ornament and type) and the
+  outline and cel shaders are adapted from the style library's demo code (MIT License). Sound effects (knife, press, paper, burin, doors), the lip buzz
+  and the mix are synthesised in code (numpy/scipy); no recorded effects are used.
 
 Picture: every frame is drawn in code (instruments modelled from published dimensions; see FACTS.md).
+  The period plates (a Nuremberg workshop, the court of Burgundy, a map, a town prospect, a music
+  page, a maker's sheet, a concert hall, a jazz-age panel) are new drawings in the manner of their
+  periods, not reproductions of historical prints. The player's face was modelled in code after
+  reference illustrations the commissioner supplied.

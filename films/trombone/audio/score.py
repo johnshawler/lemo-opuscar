@@ -1,5 +1,7 @@
 """The Trombone: original score. 96 bpm, 4/4; beat 0.625 s, bar 2.5 s; 36 bars.
-Series ensemble (STYLE.md §7): marimba, vibraphone, harp, glockenspiel, cello and double-bass pizzicato.
+Each era sounds like its own picture (TREATMENT.md §0): the woodcut 1500s on low pizzicato strings and frame drum over a drone;
+the present day on the series ensemble (marimba, vibraphone, harp, glockenspiel, cello and double-bass pizzicato); the engraved
+1600s–1800s on harpsichord and a string quartet; the jazz age on upright piano, walking bass, brushes (foley.py) and clarinet.
 The music moves through the eras: D Dorian open fifths for the sackbut, B♭ for the ladder, a chromatic slide, classical C major
 for 1808, a B♭ drone under the valve, swing for jazz, and the opening figure back in B♭ major for the ending.
 The trombones themselves sound only as the film's subject (notes on the picture's events, see foley.py)."""
@@ -44,17 +46,30 @@ def score():
     def pad(t, ch, d, v=.18, up=12, pan=.25):
         for p in CH[ch][0]: n(t, 'vibraphone', p + up, d, v, pan)
 
-    # ── ASSEMBLE, bars 1–4 (0–10): the figure on harp in D Dorian over open fifths; clacks fall on the beats (foley)
-    for bar in (1, 3): n(bt(bar), 'harp', 50, 4.4, .26, -.1); n(bt(bar), 'harp', 57, 4.4, .24, .1)
-    figure(1, 62, FIG_DOR, .28); figure(3, 62, FIG_DOR[:6] + [5, 2], .26)
-    # ── ORIGIN, bars 5–8 (10–20): pizzicato bass enters; the harp turns to arpeggios
+    def quartet(t, ch, d, v=.15):
+        """string quartet, sustained: cello on the root, viola and two violins on the triad"""
+        tri, r = CH[ch]
+        for inst, p, pan in [('cellos', r + 12 if r < 40 else r, .15), ('violas', tri[0], .05), ('violin', tri[2], -.1), ('violin', tri[1] + 12, -.25)]:
+            n(t, inst, p, d, v, pan, attack=.18, release=.7)
+
+    def drum(bar, v=.36):
+        """frame drum: the low stroke on one, the rim on three, a hand stroke before the bar line"""
+        n(bt(bar), 'frame_drum', 'large', None, v, -.15); n(bt(bar, 3), 'frame_drum', 'small', None, v * .62, -.15)
+        n(bt(bar, 4.5), 'frame_drum', 'hand', None, v * .4, -.15)
+
+    # ── WOODCUT, bars 1–8 (0–21.4): the 1500s. A drone on D–A; the figure on low pizzicato strings in D Dorian; frame drum
+    for t0, d in [(0, 10.8), (10.2, 11.4)]:
+        n(t0, 'cellos', 38, d, .15, -.1, attack=1.2, release=1.4); n(t0, 'cellos', 45, d, .13, .1, attack=1.2, release=1.4)
+    figure(1, 50, FIG_DOR, .40, inst='cellos_pizz', glock=False); figure(3, 50, FIG_DOR[:6] + [5, 2], .38, inst='cellos_pizz', glock=False)
+    for bar in range(2, 9): drum(bar, .30 if bar < 5 else .36)
+    # ORIGIN, bars 5–8 (10–20): the pizzicato bass enters; violas pluck the arpeggios
     for bar, ch in [(5, 'Dm'), (6, 'C'), (7, 'F'), (8, 'C')]:
         bass(bar, ch, v=.40)
         tri = CH[ch][0]
-        for k, p in enumerate([tri[0], tri[1], tri[2], tri[1]]): n(bt(bar, 1 + k), 'harp', p + 12, .9, .22, -.25)
-    n(bt(7), 'glockenspiel', 89, .6, .16, .45)                      # the U-slide forms
-    # ── LADDER, bars 9–12 (20–30): B♭; thins for the buzz; the trombone's harmonics are the melody (foley)
-    pad(bt(9), 'Bb', 2.4, .16)
+        for k, p in enumerate([tri[0], tri[1], tri[2], tri[1]]): n(bt(bar, 1 + k), 'violas_pizz', p, .9, .30, -.25)
+    n(bt(9), 'cellos_pizz', 50, 1.2, .32, -.1); n(bt(9), 'contrabass_pizz', 38, 1.2, .30, .1)
+    # ── PRESENT DAY from 21.4 (the proof peels off), bars 9–12: B♭; thins for the buzz; the trombone's harmonics are the melody
+    pad(21.4, 'Bb', 1.4, .16)
     for bar, p in [(10, 86), (11, 82)]: n(bt(bar), 'harp', p, 2.0, .22, .35)
     for bar in (11, 12):
         ostinato(bar, 'Bb', .20, beats=(1, 2, 3, 4) if bar == 11 else (1, 2, 3))
@@ -72,32 +87,35 @@ def score():
     # bars 17–18: resolve to B♭, then step up to C for the history
     bass(17, 'Bb', v=.42); ostinato(17, 'Bb', .22, eighths=True)
     pad(bt(17), 'Bb', 2.4, .16)
-    # ── HISTORY, bars 18–22 (42.5–55): classical C major — harp Alberti eighths, walking pizzicato
+    # ── ENGRAVING, bars 18–28 (42.5–68.75): classical C major — harpsichord Alberti eighths over a string quartet
     for bar, ch in [(18, 'C'), (19, 'G'), (20, 'C')]:
         tri = CH[ch][0]; alb = [tri[0], tri[2], tri[1], tri[2]]
-        for k in range(8): n(bt(bar, 1 + k * .5), 'harp', alb[k % 4] + 12, .5, .19 * (1.1 if k == 0 else 1), -.25)
+        for k in range(8): n(bt(bar, 1 + k * .5), 'harpsichord', alb[k % 4], .45, .34 * (1.1 if k == 0 else 1), -.25)
+        quartet(bt(bar), ch, 2.45, .13)
         r = CH[ch][1]
-        bass(bar, ch, beats=(1, 2, 3, 4), v=.36, walk=[r, r + 7, r + 4, r + 7])
-    # bar 21 (50–52.5): the music clears for the three trombones (51.25): one low C, held
-    n(bt(21), 'contrabass_pizz', 36, 2.0, .40, .1); n(bt(21), 'harp', 48, 3.0, .20, -.1)
+        bass(bar, ch, beats=(1, 3), v=.30, walk=[r, r + 7])
+    # bar 21 (50–52.5): the music clears for the three trombones (51.25): a low C in the cello, one harpsichord stroke
+    n(bt(21), 'cellos', 48, 2.2, .14, .1, attack=.2, release=.8); n(bt(21), 'harpsichord', 48, 1.2, .30, -.1)
     # bar 22: G7, the turn toward the valve
-    bass(22, 'G7', beats=(1, 3), v=.34); pad(bt(22), 'G7', 2.0, .13)
-    # ── VALVE, bars 23–26 (55–65): a B♭ drone; F under "a fourth lower"; back to B♭ on the release
+    quartet(bt(22), 'G7', 2.3, .12)
+    for k, p in enumerate([55, 59, 62, 65]): n(bt(22, 1 + k), 'harpsichord', p, .5, .28, -.25)
+    # ── VALVE, bars 23–26 (55–65): a B♭ drone in the strings; F under "a fourth lower"; back to B♭ on the release
     for bar in (23, 24, 25):
-        n(bt(bar), 'contrabass_pizz', 34, 2.2, .36, .1)
-        n(bt(bar), 'vibraphone', 58, 2.5, .12, -.2); n(bt(bar), 'vibraphone', 65, 2.5, .10, .2)
-    n(bt(25, 4), 'contrabass_pizz', 29 + 12, 1.6, .40, .1); n(bt(25, 4), 'vibraphone', 57, 1.6, .11, .2)
-    n(bt(26), 'contrabass_pizz', 34, 2.2, .34, .1); pad(bt(26, 2), 'Bb', 1.8, .12)
-    # ── BELL, bars 27–28 (65–68.75): the bell grows — rising harp arpeggios, crescendo
-    for k, p in enumerate([46, 50, 53, 58, 62, 65, 70, 74, 77, 82]): n(65.5 + k * .23, 'harp', p, 1.0, .14 + .016 * k, -.3 + k * .06)
-    n(bt(27), 'contrabass_pizz', 39, 1.8, .34, .1); n(bt(28), 'contrabass_pizz', 41, 1.2, .38, .1)
-    pad(bt(28), 'F', 1.2, .14)
-    # ── JAZZ (68.75–80): swung marimba comping, a walking bass; silence 71.6–72.5; the glissandos are the trombone's (foley)
+        n(bt(bar), 'cellos', 46, 2.5, .13, .15, attack=.25, release=.6); n(bt(bar), 'violas', 58, 2.5, .10, -.05, attack=.25, release=.6)
+        n(bt(bar), 'violin', 65, 2.5, .08, -.2, attack=.25, release=.6)
+        n(bt(bar), 'harpsichord', 46, .6, .26, -.25); n(bt(bar, 3), 'harpsichord', 53, .6, .22, -.25)
+    n(bt(25, 4), 'cellos', 41, 1.6, .15, .15, attack=.15, release=.6); n(bt(25, 4), 'violas', 57, 1.6, .10, -.05, attack=.15, release=.6)
+    quartet(bt(26), 'Bb', 2.3, .11)
+    # ── BELL, bars 27–28 (65–68.75): the bell grows — rising harpsichord arpeggios, the quartet swelling under them
+    for k, p in enumerate([46, 50, 53, 58, 62, 65, 70, 74, 77, 82]): n(65.5 + k * .23, 'harpsichord', p, .8, .22 + .014 * k, -.3 + k * .06)
+    quartet(bt(27), 'Eb', 2.4, .10); quartet(bt(28), 'F', 1.2, .13)
+    # ── JAZZ (68.75–78.75): upright piano comping, a walking bass, brushes (foley.py), clarinet in the gaps; silence 71.6–72.5;
+    # the glissandos are the trombone's (foley)
     SW = 2 / 3                                                      # swung eighth: the "and" falls two thirds into the beat
-    def comp(bar, ch, beats=(2, 4), v=.20):
+    def comp(bar, ch, beats=(2, 4), v=.36):
         for b in beats:
-            for p in CH[ch][0]: n(bt(bar, b - 1 + SW) if b > 1 else bt(bar, b), 'marimba', p, .22, v, -.2)
-    def walk(bar, notes, v=.42):
+            for p in CH[ch][0]: n(bt(bar, b - 1 + SW) if b > 1 else bt(bar, b), 'upright', p, .3, v, -.2)
+    def walk(bar, notes, v=.34):
         for k, p in enumerate(notes): n(bt(bar, 1 + k), 'contrabass_pizz', p, .55, v, .1); n(bt(bar, 1 + k), 'cellos_pizz', p + 12, .5, v * .5, .1)
     for b, p in [(3, 34), (4, 38)]: n(bt(28, b), 'contrabass_pizz', p, .55, .42, .1)
     comp(28, 'Bb7', beats=(4,))
@@ -106,7 +124,11 @@ def score():
     walk(30, [34, 38, 41, 43]); comp(30, 'Bb7')
     walk(31, [39, 43, 46, 44]); comp(31, 'Eb7')
     walk(32, [34, 38, 41, 40]); comp(32, 'F7', beats=(2,)); comp(32, 'F7', beats=(4,), v=.16)
-    n(bt(30, 1 + SW), 'glockenspiel', 94, .3, .12, .45)
+    # clarinet: a pickup into the age, a lick between the voice and the second glissando, the last word
+    for t0, p, d in [(68.8, 65, .16), (68.98, 68, .16), (69.16, 70, .3),
+                     (75.72, 70, .14), (75.86, 68, .12), (76.0, 65, .12), (76.12, 63, .16),
+                     (78.45, 70, .38)]:
+        n(t0, 'clarinet', p, d, .34, .3, attack=.02, release=.12)
     # ── ENDING, bars 33–36 (80–90): the opening figure in B♭ major; the cadence under the title block
     figure(33, 58, FIG_MAJ, .26, pan=-.2)
     bass(33, 'Bb', v=.38); bass(34, 'Eb', beats=(1,), v=.36); bass(34, 'F', beats=(3,), v=.36)
@@ -119,4 +141,5 @@ def score():
     return E
 
 
-SCORE_INSTRUMENTS = ['marimba', 'vibraphone', 'harp', 'glockenspiel', 'cellos_pizz', 'contrabass_pizz']
+SCORE_INSTRUMENTS = ['marimba', 'vibraphone', 'harp', 'glockenspiel', 'cellos_pizz', 'contrabass_pizz', 'cellos', 'violas_pizz', 'frame_drum',
+                     'harpsichord', 'violin', 'violas', 'upright', 'clarinet']

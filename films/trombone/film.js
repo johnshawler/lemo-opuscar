@@ -3,16 +3,27 @@
 // buzz and one tube rings on one ladder of notes; seven slide positions drop the ladder a semitone each and fill the scale;
 // a floor timeline runs to 1808 (three trombones) and 1839 (the F attachment); bell and bore grow; jazz plays the notes in
 // between; the old and the new lie side by side: everything changed but the slide.
+// Scenes (TREATMENT.md §0): the history is drawn in a period style per era (woodcut 1400s–1500s, copperplate engraving
+// 1500s–1800s, Art Deco for jazz), the instruments redrawn in that style; how it works plays in a brass workshop today.
 import * as THREE from 'three';
 import { makePost } from './post.js';
 import { makeMat } from './mat.js';
 import { ellipsoid } from './geo.js';
 import { PAL, sackbut, tenor, alto, bass, slideTrumpet, travel, bellAt, boreAt } from './trombones.js';
 import { FULL, VO, CUE, SLOW, BEAT, GLISS1, GLISS2 } from './timeline.js';
+import { SHARED } from './mat.js';
+import { setPeriod, pxPerM } from './period.js';
+import * as PL from './plates.js';
+import { engraveText, writeScript, roundelFrame, leader as eLeader, measure as eMeasure, PAL as EPAL } from './eng/plate.js';
+import * as DK from './deco/deco.js';
+import { subtitleCard, goldText } from './deco/type.js';
+import { makeFace } from './face.js';
+import { makeWorkshop } from './workshop.js';
 
 THREE.ColorManagement.enabled = false;
 const QS = new URLSearchParams(location.search);
 const NOSUBS = QS.has('nosubs');
+let HIDE_SUBS = false;                 // set while a frozen frame is taken (the subtitle is not part of the sheet)
 const W = 1920, H = 1080, PI = Math.PI;
 const deg = d => d * PI / 180;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -40,6 +51,7 @@ const OLD = sackbut(), NEW = tenor(), ALT = alto(), BAS = bass(), SLT = slideTru
 SLT.c0 = { cx: SLT.bbox.cx, cz: SLT.bbox.cz };
 const ALL = [OLD, NEW, ALT, BAS, SLT];
 for (const i of ALL) scene.add(i.group);
+const SHOP = makeWorkshop(PAL); scene.add(SHOP);              // the present-day bench (colour-coded parts only)
 const L0 = 2.70;                                   // tenor tube at position 1
 const TL = y => (y - 1550) * .01;                  // the floor timeline: 1 m per century, the sackbut's 1550 at x = 0
 const TLZ = .42, TLY = -.108;
@@ -49,11 +61,11 @@ const SLT_C = [SLT.c0.cx - OLD.c0.cx, .47];        // slide trumpet in front, mo
 function put(ins, cx, cz, y = 0) { ins.inner.position.set(-ins.c0.cx, 0, -ins.c0.cz); ins.group.position.set(cx, y, cz); }
 function shadowA(ins, y, a = 1) { ins.ribMesh.material.uniforms.a.value = .16 * a * (1 - clamp(y / .35)); }
 
-// lips (energy), on the sackbut's mouthpiece
-const lipG = ellipsoid(.0092, .0084, .021, 32, 16);
-const LIPU = new THREE.Mesh(lipG, makeMat({ colA: PAL.neutral, colB: PAL.energy, edge: .003 }));
-const LIPL = new THREE.Mesh(lipG, makeMat({ colA: PAL.neutral, colB: PAL.energy, edge: .003 }));
-OLD.inner.add(LIPU, LIPL); LIPU.visible = LIPL.visible = false;
+// the player's face on the sackbut's mouthpiece (the lips are energy); turned so the face's up points to the bell section,
+// the way a trombone is held, so the camera above sees the lips in profile
+const FACE = makeFace(PAL, { rim: OLD.mpLen / .088 * .95 });
+const FACEG = new THREE.Group(); FACEG.add(FACE.group); FACE.group.visible = true; FACEG.visible = false;
+FACEG.rotation.x = -Math.PI / 4; OLD.inner.add(FACEG);     // head upright, the instrument plane tilted 45° (bell tube up-left of the slide)
 
 const setDye = (m, front, colB, back = 0) => { const u = m.material.uniforms; u.front.value = front; if (colB) u.colB.value.copy(colB); u.back.value = back; };
 // fully coloured by system; acc = accent on the slide (the acting part)
@@ -152,9 +164,14 @@ NEW.update(1, { d: 0, m: 0 });
 // ───────────────────────── camera ─────────────────────────
 const K = (t, el, az, d, x, y, z) => ({ t, el, az, d, x, y, z });
 const CAMS = [
-  [ // shot 1: the parts fly together (slow orbit); shot 2: the slide trumpet lands in front, slow push
-    K(0, 34, 18, 3.0, .08, .10, -.02), K(4.2, 31, 13, 2.45, .03, 0, 0), K(8.0, 29, 8, 2.35, .03, 0, .02),
-    K(9.6, 26, 4, 2.3, .16, 0, .24), K(14.0, 25, 2, 2.2, .18, 0, .24), K(17.4, 24, -1, 2.15, .15, 0, .2), K(21.4, 24, -3, 2.1, .15, 0, .2),
+  [ // A1, plate I: the parts fly together on the bench; locked, a 3 % push
+    K(0, 31, 12, 2.5, .03, .0, 0), K(8.6, 31, 12, 2.43, .03, 0, 0),
+  ],
+  [ // A2, plate II: the slide trumpet lands in front; slow push
+    K(8.6, 26, 4, 2.34, .16, 0, .24), K(14.0, 25, 2, 2.22, .17, 0, .24), K(17.4, 24, 0, 2.16, .16, 0, .22),
+  ],
+  [ // A3, plate III: locked over the map
+    K(17.4, 25, -2, 2.25, .15, 0, .2), K(21.4, 25, -2, 2.25, .15, 0, .2),
   ],
   [ // shot 3: close on the lips, then pull out to the whole tube beside its ladder
     K(21.4, 36, -24, .54, RIM.x + .08, 0, RIM.z + .025), K(22.8, 36, -26, .5, RIM.x + .075, 0, RIM.z + .025),
@@ -163,10 +180,14 @@ const CAMS = [
   [ // shot 4: locked overhead, the instrument low left, the pitch grid top right
     K(28.75, 84, 0, 3.73, .728, 0, -.31), K(38.75, 84, 0, 3.73, .728, 0, -.31), K(42.5, 82, 0, 3.62, .74, 0, -.31),
   ],
-  [ // shot 5: low, tracking along the floor timeline to 1808; rise to the trio; shot 6: push in to the valve
-    K(42.5, 16, -14, 2.2, -.2, 0, .22), K(43.0, 16, -14, 2.2, -.2, 0, .22), K(47.6, 17, -10, 2.4, 2.3, 0, .2),
-    K(49.2, 30, -6, 3.4, TL(1808) + .04, 0, -.53), K(53.75, 31, -4, 3.3, TL(1808) + .06, 0, -.53),
-    K(55.2, 50, 8, 1.5, ROT.x + .13, 0, ROT.z - .09), K(59.0, 51, 8, 1.42, ROT.x + .13, 0, ROT.z - .09), K(64.4, 52, 9, 1.38, ROT.x + .13, 0, ROT.z - .09),
+  [ // C1, plate IV: low, tracking along the floor timeline (the prospect pans with it)
+    K(42.5, 16, -14, 2.2, -.2, 0, .22), K(43.0, 16, -14, 2.2, -.2, 0, .22), K(47.6, 17, -10, 2.4, 2.3, 0, .2), K(48.0, 17, -10, 2.4, 2.33, 0, .2),
+  ],
+  [ // C2, plate V: the trio, locked, left of its three staves
+    K(48.0, 30, -6, 3.6, TL(1808) + .40, 0, -.53), K(55.0, 31, -4, 3.5, TL(1808) + .41, 0, -.53),
+  ],
+  [ // C3, plate VI: on the valve, a slow push
+    K(55.0, 50, 8, 1.5, ROT.x + .13, 0, ROT.z - .09), K(59.0, 51, 8, 1.42, ROT.x + .13, 0, ROT.z - .09), K(64.4, 52, 9, 1.38, ROT.x + .13, 0, ROT.z - .09),
   ],
   [ // shot 7: low three-quarter on the bell as it grows
     K(64.4, 13, 142, 1.5, BELL.x - .16, 0, BELL.z - .02), K(68.8, 14, 136, 1.42, BELL.x - .16, 0, BELL.z - .02),
@@ -176,7 +197,9 @@ const CAMS = [
     K(80.6, 72, 0, 4.0, TL(2000) - .45, 0, -.57), K(86.25, 73, 0, 4.0, TL(2000) - .45, 0, -.57), K(90.5, 74, 0, 4.05, TL(2000) - .45, 0, -.57),
   ],
 ];
-const CAM_CUTS = [21.4, 28.75, 42.5, 64.4, 68.8];
+const CAM_CUTS = [8.6, 17.4, 21.4, 28.75, 42.5, 48.0, 55.0, 64.4, 68.8];
+// the sackbut rides the floor timeline at the old film's tracking speed
+const TRACK = [K(42.5, 16, -14, 2.2, -.2, 0, .22), K(43.0, 16, -14, 2.2, -.2, 0, .22), K(47.6, 17, -10, 2.4, 2.3, 0, .2), K(49.2, 30, -6, 3.4, TL(1808) + .04, 0, -.53)];
 const CAMKEYS = ['el', 'az', 'd', 'x', 'y', 'z'];
 function hermite(keys, t) {
   const n = keys.length; let i = 0; while (i < n - 2 && t > keys[i + 1].t) i++;
@@ -194,7 +217,7 @@ function hermite(keys, t) {
 }
 function camAt(t) {
   let si = 0; while (si < CAM_CUTS.length && t >= CAM_CUTS[si]) si++;
-  let c = hermite(CAMS[si], t); STATE.camX = c.x;
+  let c = hermite(CAMS[si], t); STATE.camX = c.x; STATE.cam = c;
   if (QS.has('cam')) { const v = QS.get('cam').split(',').map(Number); c = { el: v[0], az: v[1], d: v[2], x: v[3], y: v[4], z: v[5] }; }
   const el = deg(c.el), az = deg(c.az);
   camera.position.set(c.x + c.d * Math.cos(el) * Math.sin(az), c.y + c.d * Math.sin(el), c.z + c.d * Math.cos(el) * Math.cos(az));
@@ -219,7 +242,7 @@ function sceneAt(t) {
     if (t < CUE.low) put(OLD, 0, 0);
     else if (t < 78) {               // the sackbut rides the floor timeline through three centuries, then leaves for 1808
       const y = .8 * ei(seg(t, 47.4, 48.0));
-      put(OLD, Math.max(0, hermite(CAMS[3], t).x + .2), 0, y); shadowA(OLD, y);
+      put(OLD, Math.max(0, hermite(TRACK, t).x + .2), 0, y); shadowA(OLD, y);
     }
     else put(OLD, lerp(TL(2000) - 2.4, TL(2000), eo(seg(t, CUE.oldGlide[0], CUE.oldGlide[1]))), Z.oldEnd);
     // assembly: each part flies in along its offset; the tube is drawn as three pieces until it is whole
@@ -244,17 +267,19 @@ function sceneAt(t) {
       for (const m of OLD.sleeves) setDye(m, cf, sc);
       setDye(OLD.stayOut, t < CUE.dyeC ? -1 : 99, sc);
     } else dyeAll(OLD, accOf(oldD, t) * (t < 42 || t > 82 ? 1 : 0));
-    // lips: in, buzz (slowed), out
+    // the face: slides in, the lips seal round the rim and buzz (slowed), then it leaves
     const lipsVis = t >= CUE.lipsIn[0] && t < CUE.lipsOut[1];
-    LIPU.visible = LIPL.visible = lipsVis;
+    FACEG.visible = lipsVis;
     if (lipsVis) {
-      const inK = eo(seg(t, ...CUE.lipsIn)), outK = ei(seg(t, ...CUE.lipsOut));
       const n = trombN(t), ph = phaseT(t);
       const gap = .0042 * buzzAmp(t) * (1 - (n - 2) * .08) * Math.pow(Math.max(0, Math.sin(ph)), .8);
-      const x = -OLD.mpLen - .0075 - .06 * (1 - inK) - .09 * outK;
-      LIPU.position.set(x, .0084 + gap / 2, 0); LIPL.position.set(x, -.0084 - gap / 2, 0);
-      const lf = lerp(-.01, .01, eo(seg(t, CUE.lipsIn[1], CUE.lipsIn[1] + .5)));
-      setDye(LIPU, lf, COL.energy); setDye(LIPL, lf, COL.energy);
+      const slide = 130 * (1 - eo(seg(t, ...CUE.lipsIn))) + 160 * ei(seg(t, ...CUE.lipsOut));      // mm from contact
+      FACEG.position.set(-OLD.mpLen + .0015 - slide * .001, 0, 0);
+      FACE.update(slide - 1.5, gap * 1000 / 2, 1 - ss(clamp(slide / 4)));
+      setDye(FACE.mesh, t < CUE.lipsIn[1] ? -9 : lerp(-2, 0, eo(seg(t, CUE.lipsIn[1], CUE.lipsIn[1] + .7))), COL.energy);
+      // focus mode for the wide shot: as the camera pulls out, the face falls away from the lips (skin cut back by its
+      // distance from the vermilion), and the lips alone play the ladder
+      FACE.mesh.material.uniforms.vis.value.set(-1e9, .6 + 40 * (1 - ss(seg(t, 24.3, 25.5))));
       st.gap = gap;
     }
     // the standing wave in the sackbut's tube
@@ -290,7 +315,7 @@ function sceneAt(t) {
   if (newVis) {
     const m = eio(seg(t, ...CUE.bell));
     NEW.update(1, { d: newD(t), m });
-    const x = t < CUE.toValve[0] ? TL(1808) : t < CAM_CUTS[3] ? lerp(TL(1808), TL(1839), eio(seg(t, ...CUE.toValve))) : TL(2000);
+    const x = t < CUE.toValve[0] ? TL(1808) : t < 64.4 ? lerp(TL(1808), TL(1839), eio(seg(t, ...CUE.toValve))) : TL(2000);
     put(NEW, x, Z.new, trioY); shadowA(NEW, trioY);
     dyeAll(NEW, accOf(newD, t) * (t > 68 ? 1 : 0));
     st.m = m;
@@ -403,7 +428,7 @@ function dimX(id, t, t0, t1, ins, xa, xb, z, lab, side) {
 // subtitles
 let SUBS = [];
 function subs(t) {
-  if (NOSUBS) return;
+  if (NOSUBS || HIDE_SUBS) return;
   for (const s of SUBS) if (t >= s.t0 && t < s.t1) txt('sub.' + s.id, s.text, 112, H - 64, F.sub, PAL.ink, { ls: -.2, pass: true });
 }
 
@@ -614,8 +639,7 @@ function titleBlock(t) {
   line([[x, yb], [x + w * ss(clamp(k * 4 - 2.8)), yb]], PAL.ink, 1.3, 1);
 }
 
-function overlay(t, st) {
-  g.clearRect(0, 0, W, H); TX = [];
+function overlayCC(t, st) {
   fig(t, .3, 8.2, 'FIG. 1 · TENOR SACKBUT, 16TH CENTURY');
   fig(t, 8.6, 21.2, 'FIG. 2 · FROM ONE SLIDE TO TWO');
   fig(t, 21.6, 28.6, 'FIG. 3 · LIPS AND ONE TUBE OF AIR');
@@ -725,12 +749,336 @@ function overlay(t, st) {
   subs(t);
 }
 
+// ───────────────────────── period overlays ─────────────────────────
+// woodcut: the carved tablets are on the block (plates.js); here only the letterpress caption in the bottom margin
+function subsWoodcut(t) {
+  if (NOSUBS || HIDE_SUBS) return;
+  for (const s of SUBS) if (t >= s.t0 && t < s.t1) txt('sub.' + s.id, s.text, 960, 1002, '40px "IM Fell English"', PL.WOOD.ink, { align: 'center', pass: true });
+}
+// engraving: roman capitals cut glyph by glyph, italics, script written left to right; registered once fully cut
+function etxt(id, str, x, y, t, t0, { size = 20, italic = false, align = 'left', track = .1, weight = 500, dur = null, script = false, pass = false } = {}) {
+  if (t < t0 || !str) return 0;
+  const d = dur ?? (script ? Math.max(.4, str.length * .045) : Math.max(.25, str.length * .03)), p = clamp((t - t0) / d);
+  let w;
+  if (script) {
+    writeScript(g, str, x, y, { size, p, align });
+    g.save(); g.font = `${size}px "Pinyon Script"`; w = g.measureText(str).width; g.restore();
+  } else {
+    engraveText(g, str, x, y, { size, italic, align, track, weight, p });
+    w = eMeasure(g, str, { size, italic, weight, track }).tw;
+  }
+  const x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  if (p >= 1) TX.push({ id, text: str, x0, y0: y - size * .75, x1: x0 + w, y1: y + size * .25, pass });
+  return w;
+}
+// subtitles on a deckled paper slip, bottom centre, in script, at most two lines
+const SLIP = 46;
+function wrap2(str, font, maxW) {
+  g.save(); g.font = font; const W0 = g.measureText(str).width;
+  if (W0 <= maxW) { g.restore(); return [str]; }
+  const words = str.split(' '); let best = null;
+  for (let k = 1; k < words.length; k++) { const a = words.slice(0, k).join(' '), b = words.slice(k).join(' '), w = Math.max(g.measureText(a).width, g.measureText(b).width); if (!best || w < best.w) best = { w, l: [a, b] }; }
+  g.restore(); return best.l;
+}
+function subsEngraving(t) {
+  if (NOSUBS || HIDE_SUBS) return;
+  for (const s of SUBS) if (t >= s.t0 && t < s.t1) {
+    const font = `${SLIP}px "Pinyon Script"`, lines = wrap2(s.text, font, 1250);
+    g.save(); g.font = font; const w = Math.max(...lines.map(l => g.measureText(l).width)); g.restore();
+    const hh = lines.length * SLIP * 1.05 + 30, cy = 1000 - (lines.length - 1) * SLIP * .5, x0 = 960 - w / 2 - 50, y0 = cy - hh / 2 - 8;
+    g.save(); g.shadowColor = 'rgba(60,40,20,.28)'; g.shadowBlur = 10; g.shadowOffsetY = 3;
+    g.fillStyle = '#f3ecda'; g.beginPath();
+    const R = PL.canvas; let first = true;
+    for (let x = x0; x <= x0 + w + 100; x += 9) { const y = y0 + Math.sin(x * .37 + s.t0) * 1.6; first ? g.moveTo(x, y) : g.lineTo(x, y); first = false; }
+    for (let x = x0 + w + 100; x >= x0; x -= 9) g.lineTo(x, y0 + hh + Math.sin(x * .29 + 3 * s.t0) * 1.6);
+    g.closePath(); g.fill(); g.restore();
+    lines.forEach((l, i) => { writeScript(g, l, 960, cy + 12 + (i - (lines.length - 1) / 2) * SLIP * 1.05, { size: SLIP }); });
+    TX.push({ id: 'sub.' + s.id, text: s.text, x0: x0 + 50, y0: y0 + 10, x1: x0 + 50 + w, y1: y0 + hh - 10, pass: true });
+  }
+}
+const elead = (a, b, p = 1) => eLeader(g, a, b, { p, w: 1 });
+// the dated scale in the plate's lower border, engraved on the wide sheet (it pans with the prospect)
+const sheetX = y => (y - 1550) * 5.2 + 1160;
+function datedScale(t) {
+  const pan = prospectPan(t), yL = 900;
+  g.save(); g.strokeStyle = EPAL.ink; g.lineWidth = 1.3;
+  g.beginPath(); g.moveTo(110, yL); g.lineTo(1810, yL); g.stroke();
+  for (let y = 1450; y <= 1900; y += 10) {
+    const x = sheetX(y) - pan; if (x < 112 || x > 1808) continue;
+    const big = y % 100 === 0, mid = y % 50 === 0;
+    g.lineWidth = big ? 1.6 : 1; g.beginPath(); g.moveTo(x, yL - (big ? 12 : mid ? 8 : 4)); g.lineTo(x, yL + (big ? 12 : mid ? 8 : 4)); g.stroke();
+  }
+  g.restore();
+  for (let y = 1500; y <= 1800; y += 100) { const x = sheetX(y) - pan; if (x > 150 && x < 1770) etxt('sc.' + y, String(y), x, yL + 40, t, 43.1, { size: 24, align: 'center', dur: .01, pass: true }); }
+}
+// a cartouche: the plate cut back to clean paper inside a double rule, for words over a busy view
+function cartouche(x0, y0, x1, y1, p = 1) {
+  if (p <= 0) return;
+  g.save(); g.globalAlpha = p;
+  g.drawImage(PL.cleanSheet(), x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+  g.strokeStyle = EPAL.ink; g.lineWidth = 1.8; g.strokeRect(x0, y0, x1 - x0, y1 - y0);
+  g.lineWidth = .7; g.strokeRect(x0 + 6, y0 + 6, x1 - x0 - 12, y1 - y0 - 12);
+  g.restore();
+}
+function overlayEngraving(t, st, S) {
+  if (S.id === 'C1') {
+    cartouche(560, 78, 1360, 206, ss(seg(t, 43.05, 43.3)));
+    etxt('c1.t', 'IV · CHURCHES AND TOWN BANDS', 960, 128, t, 43.15, { size: 32, align: 'center', track: .18 });
+    etxt('c1.s', 'three hundred years, 1500s to 1800', 960, 180, t, 44.1, { size: 40, align: 'center', script: true });
+    if (t >= 43.1) datedScale(t);
+  }
+  if (S.id === 'C2') {
+    etxt('c2.t', 'V · SYMPHONY No. 5 · FINALE', 960, 124, t, 48.6, { size: 32, align: 'center', track: .18 });
+    etxt('c2.s', 'Beethoven, Vienna, 1808', 960, 172, t, 49.3, { size: 40, align: 'center', script: true });
+    // the chord: each trombone's note, on its own staff, in its own clef
+    const M = PL.MUSIC, nx = M.x0 + 290;
+    const notes = [[0, 3], [1, 3], [2, 6]];
+    if (t >= CUE.trioChord - .1) notes.forEach(([i, p], k) => PL.wholeNote(g, M.staves[i], nx, p, ss(seg(t, CUE.trioChord - .1 + k * .06, CUE.trioChord + .1 + k * .06))));
+    const labs = [['BASS', 'in F · 3.60 m of tube'], ['TENOR', 'in B♭ · 2.70 m'], ['ALTO', 'in E♭ · 2.02 m']];
+    labs.forEach(([n, d], i) => {
+      const sv = M.staves[i], y = sv.y - 4 * M.gap - 22, t0 = 49.3 + i * .25;
+      const w = etxt('c2.n' + i, n, M.x1, y, t, t0, { size: 20, align: 'right', track: .2 });
+      etxt('c2.d' + i, d, M.x1 - w - 16, y, t, t0 + .3, { size: 21, align: 'right', italic: true });
+    });
+    if (t >= CUE.trioChord + .3) etxt('c2.c', 'one chord · C major', M.x1, M.staves[2].y + 46, t, CUE.trioChord + .3, { size: 22, align: 'right', italic: true });
+  }
+  if (S.id === 'C3') {
+    etxt('c3.t', 'VI · THE F ATTACHMENT', 960, 124, t, 55.6, { size: 32, align: 'center', track: .18 });
+    etxt('c3.s', 'C. F. Sattler, Leipzig, 1839', 960, 172, t, 56.1, { size: 40, align: 'center', script: true });
+    // the rotor in a roundel
+    const R0 = scrV(NEW.world(...NEW.tp(NEW.valveX, .017, NEW.valveZ)));
+    roundelFrame(g, R0[0], R0[1], 118, { p: ss(seg(t, 56.2, 57.0)), w: 2.2 });
+    if (t >= 58.9 && t < 63.6) {
+      const T0 = scrV(NEW.world(...NEW.tp(NEW.valveX + .10, .021, NEW.valveZ + .014)));
+      const k = ss(seg(t, 58.9, 59.3)) * (1 - ss(seg(t, 63.1, 63.6)));
+      if (k > .02) { elead(T0, [1560, 600], ss(seg(t, 58.9, 59.3))); etxt('c3.tr', 'THUMB TRIGGER', 1580, 606, t, 59.2, { size: 20, track: .18 }); etxt('c3.tr2', 'turns the rotor', 1580, 640, t, 59.5, { size: 22, italic: true }); }
+    }
+    // the loop's length, clear of the loop: above the bell
+    const NX = 1290;
+    if (t >= 60.1) { const w = etxt('c3.n', '0.90', NX, 300, t, 60.1, { size: 104, weight: 600, track: 0, dur: .35, pass: t < 60.6 }); etxt('c3.u', 'm', NX + w + 12, 300, t, 60.4, { size: 64, italic: true, dur: .1 }); etxt('c3.us', 'more tube, in the loop', NX + 4, 346, t, 60.6, { size: 26, italic: true }); }
+    if (t >= 61.3) etxt('c3.f', 'B♭ → F · A FOURTH LOWER', NX + 4, 392, t, 61.3, { size: 20, track: .16 });
+  }
+  if (S.id === 'C4') {
+    cartouche(112, 80, 600, 204, ss(seg(t, 64.95, 65.2)));
+    etxt('c4.t', 'VII · BELL AND BORE', 356, 126, t, 65.0, { size: 32, align: 'center', track: .18 });
+    etxt('c4.s', 'for bigger halls', 356, 178, t, 65.5, { size: 40, align: 'center', script: true });
+    const m = st.m ?? 0;
+    if (t >= 64.95) {
+      const X = 1262;
+      cartouche(1226, 676, 1800, 942, ss(seg(t, 64.95, 65.2)));
+      const num = (bellAt(m) * 100).toFixed(1);
+      engraveText(g, num, X, 790, { size: 120, weight: 600, align: 'left', p: 1 });
+      const w = eMeasure(g, num, { size: 120, weight: 600 }).tw;
+      TX.push({ id: 'c4.n', text: num, x0: X, y0: 700, x1: X + w, y1: 810, pass: m < .999 });
+      etxt('c4.u', 'cm', X + 12 + w, 790, t, 65.0, { size: 72, italic: true, dur: .01 });
+      etxt('c4.us', 'across the bell', X + 4, 840, t, 65.2, { size: 26, italic: true });
+      const bore = (boreAt(m) * 1000).toFixed(1);
+      etxt('c4.b', `BORE ${bore} mm`, X + 4, 884, t, 65.3, { size: 20, track: .16, dur: .01, pass: bore !== '13.9' });
+      etxt('c4.r', 'sackbut, 1500s: bell 10.0 cm · bore 10.0 mm', X + 4, 918, t, 65.6, { size: 21, italic: true });
+    }
+  }
+  subsEngraving(t);
+}
+// deco: the gliss panel in gold, a Josefin label, the subtitle card; lacquer doors in and out
+const JOS = s => `600 ${s}px Josefin`;
+function dtxt(id, str, x, y, size, col, { align = 'left', alpha = 1, pass = false, ls = 1 } = {}) { return txt(id, str, x, y, JOS(size), col, { align, alpha, pass, ls }); }
+function glissDeco(t) {
+  if (t < 69.2 || t > 79.1) return;
+  const a = ss(seg(t, 69.2, 69.8)) * (1 - ss(seg(t, 78.6, 79.1)));
+  dtxt('gp.h', 'PITCH · ONE RULE PER SEMITONE', GP.x0, GP.yTop - 36, 18, DK.C.gold2, { alpha: a, ls: 2.5 });
+  g.save(); g.globalAlpha = a;
+  for (let m = GP.mBot; m <= GP.mTop; m++) { const y = gpy(m); DK.gline(g, [[GP.x0, y], [GP.x1, y]], { w: 1, alpha: .55, sheen: .4 }); }
+  g.restore();
+  for (let m = GP.mBot; m <= GP.mTop; m++) dtxt('gp.m' + m, NOTE(m), GP.x1 + 14, gpy(m) + 6, 16, DK.C.ivoryD, { alpha: a, pass: true });
+  const step = [], cont = [];
+  const flush = (arr, kind) => { if (arr.length > 1) { if (kind === 'c') DK.gline(g, arr, { w: 4, color: '#c23a4e', glow: .5, alpha: a }); else { g.save(); g.globalAlpha = a * .8; g.strokeStyle = DK.C.ivory; g.setLineDash([6, 6]); g.lineWidth = 1.6; g.beginPath(); arr.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); g.restore(); } } arr.length = 0; };
+  for (let px = GP.x0; px <= GP.x1; px += 2) {
+    const tau = t - (GP.x1 - px) / GP.pps, f = glissF(tau);
+    if (!f) { flush(step, 's'); flush(cont, 'c'); continue; }
+    const m = midiOf(f); cont.push([px, gpy(m)]); step.push([px, gpy(Math.round(m))]);
+  }
+  flush(step, 's'); flush(cont, 'c');
+  const fN = glissF(t);
+  if (fN) { const y = gpy(midiOf(fN)); DK.sparkle(g, GP.x1, y, 12, { alpha: a }); dtxt('gp.hz', `${Math.round(fN)} Hz`, GP.x1 - 16, y - 18, 20, DK.C.ivory, { align: 'right', alpha: a, pass: true }); }
+  const ky = GP.yTop + (GP.mTop - GP.mBot) * GP.px + 48;
+  DK.gline(g, [[GP.x0, ky - 6], [GP.x0 + 34, ky - 6]], { w: 4, color: '#c23a4e', alpha: a });
+  dtxt('gp.k1', 'slide: continuous', GP.x0 + 46, ky, 18, DK.C.ivory, { alpha: a });
+  g.save(); g.globalAlpha = a * .8; g.strokeStyle = DK.C.ivory; g.setLineDash([6, 6]); g.lineWidth = 1.6; g.beginPath(); g.moveTo(GP.x0 + 270, ky - 6); g.lineTo(GP.x0 + 304, ky - 6); g.stroke(); g.restore();
+  dtxt('gp.k2', 'valves: semitone steps', GP.x0 + 316, ky, 18, DK.C.ivory, { alpha: a });
+}
+function doors(t) {
+  // open on the centre seam at the start of the poster, close at its end
+  const open = DK.eio(seg(t, 68.8, 69.45)), close = DK.eio(seg(t, 78.15, 78.75)), k = t < 74 ? 1 - open : close;
+  if (k <= .001) return;
+  const w = W / 2 * k;
+  for (const [x0, x1] of [[0, w], [W - w, W]]) {
+    g.save(); const gr = g.createLinearGradient(x0, 0, x1, 0); gr.addColorStop(0, '#120d09'); gr.addColorStop(.5, '#1d1510'); gr.addColorStop(1, '#0c0907');
+    g.fillStyle = gr; g.fillRect(x0, 0, x1 - x0, H);
+    DK.chevrons(g, x0 + 40, x1 - 40, 540, { n: 6, h: 22, rows: 3, gap: 10, color: DK.C.gold1 });
+    g.restore();
+    DK.gline(g, [[x0 === 0 ? x1 - 3 : x0 + 3, 0], [x0 === 0 ? x1 - 3 : x0 + 3, H]], { w: 3, sheen: .5 });
+  }
+}
+function overlayDeco(t, st) {
+  if (t >= 69.3) goldText(g, 'The Glissando', 112, 132, { size: 58, align: 'left', alpha: ss(seg(t, 69.3, 69.9)) });
+  if (t >= 69.6) txt('d.t', 'The Glissando', 112, 132, '58px Limelight', 'rgba(0,0,0,0)', { pass: false });
+  if (t >= 69.8) dtxt('d.s', 'JAZZ · THE 1920s', 116, 176, 20, DK.C.gold2, { alpha: ss(seg(t, 69.8, 70.2)), ls: 3 });
+  if (t >= 71.2 && t < 78.9) {
+    const c = NEW.at(NEW.sl + NEW.params.d + NEW.Rc), a0 = scrV(NEW.world(c.x, .01, c.z - NEW.Rc)), b0 = [1240, 860];
+    const k = ss(seg(t, 71.4, 71.8)) * (1 - ss(seg(t, 78.3, 78.7)));
+    if (k > .02) {
+      DK.gline(g, [a0, [lerp(a0[0], b0[0], ss(seg(t, 71.4, 71.7))), lerp(a0[1], b0[1], ss(seg(t, 71.4, 71.7)))]], { w: 1.6, alpha: k });
+      dtxt('gl.n', 'SLIDE', b0[0] + 18, b0[1] + 8, 26, DK.C.ivory, { alpha: k * ss(seg(t, 71.7, 72.0)), ls: 3 });
+      dtxt('gl.l', 'control: every pitch in between', b0[0] + 18, b0[1] + 40, 20, DK.C.gold2, { alpha: k * ss(seg(t, 71.8, 72.1)) });
+    }
+  }
+  glissDeco(t);
+  if (!NOSUBS && !HIDE_SUBS) for (const s of SUBS) if (t >= s.t0 && t < s.t1) {
+    subtitleCard(g, s.text, { p: (t - s.t0) / .35, out: (t - (s.t1 - .3)) / .3, cy: 990, size: 40 });
+    g.save(); g.font = JOS(40); const w = g.measureText(s.text).width; g.restore();
+    if (t - s.t0 > .3 && s.t1 - t > .3) TX.push({ id: 'sub.' + s.id, text: s.text, x0: 960 - w / 2, y0: 960, x1: 960 + w / 2, y1: 1010, pass: true });
+  }
+  doors(t);
+}
+// the woodcut proof peels off the block, upward from its lower edge, onto the present day
+function peel(t, snap) {
+  const k = DK.eio(seg(t, PEEL[0], PEEL[1])), yF = H * (1 - k * 1.25), fh = Math.min(220, 60 + 400 * k);
+  g.save(); g.beginPath(); g.rect(0, 0, W, Math.max(0, yF - fh)); g.clip(); g.drawImage(snap, 0, 0); g.restore();
+  if (yF > -fh) {
+    // the lifted flap: the back of the sheet, shaded toward the fold
+    const y0 = Math.max(0, yF - fh), y1 = Math.max(0, yF);
+    g.save(); g.shadowColor = 'rgba(20,14,8,.45)'; g.shadowBlur = 30; g.shadowOffsetY = 18;
+    const gr = g.createLinearGradient(0, y0, 0, y1 + 1); gr.addColorStop(0, '#d9cfb9'); gr.addColorStop(.7, '#efe8d8'); gr.addColorStop(1, '#b9ad94');
+    g.fillStyle = gr; g.fillRect(0, y0, W, y1 - y0 + 1); g.restore();
+  }
+}
+function overlay(t, st, S, tb = [], { snapA = null } = {}) {
+  g.clearRect(0, 0, W, H); TX = [];
+  if (S.mode === 0) overlayCC(t, st);
+  if (S.mode === 2) { tb.forEach((b, i) => TX.push({ id: 'wc.' + S.id + '.' + b.text, ...b })); subsWoodcut(t); }
+  if (S.mode === 1) overlayEngraving(t, st, S);
+  if (S.mode === 3) overlayDeco(t, st);
+  if (snapA) peel(t, snapA);
+}
+
+
+// ───────────────────────── scenes: a period style per era (TREATMENT.md §0) ─────────────────────────
+// mode: 0 colour-coded (today), 1 engraving, 2 woodcut, 3 deco
+const SEC = [
+  { id: 'A1', t0: 0, t1: 8.6, mode: 2, plate: 'workshop' },
+  { id: 'A2', t0: 8.6, t1: 17.4, mode: 2, plate: 'gallery' },
+  { id: 'A3', t0: 17.4, t1: 21.4, mode: 2, plate: 'map' },
+  { id: 'B1', t0: 21.4, t1: 28.75, mode: 0 },
+  { id: 'B2', t0: 28.75, t1: 42.5, mode: 0 },
+  { id: 'C1', t0: 42.5, t1: 48.0, mode: 1, plate: 'prospect' },
+  { id: 'C2', t0: 48.0, t1: 55.0, mode: 1, plate: 'music' },
+  { id: 'C3', t0: 55.0, t1: 64.4, mode: 1, plate: 'maker' },
+  { id: 'C4', t0: 64.4, t1: 68.8, mode: 1, plate: 'hall' },
+  { id: 'D', t0: 68.8, t1: 78.75, mode: 3, plate: 'deco' },
+  { id: 'E', t0: 78.75, t1: 999, mode: 0 },
+];
+const secAt = t => SEC.find(x => t >= x.t0 && t < x.t1) || SEC[SEC.length - 1];
+const DECO_ACC = new THREE.Color('#b8283f');
+const LD0 = SHARED.Ld.value.clone();
+const [CA, ca] = PL.canvas(), [CB, cb] = PL.canvas(), [CS, cs] = PL.canvas();
+const reset2d = g => { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; };
+const meshesOf = ins => ins.group.getObjectsByProperty('type', 'Mesh').filter(m => m.material.uniforms && m.material.uniforms.front);
+// per-section shading of the models: shadows off in the prints; engraving washes only where the film asks (the loop);
+// deco gold everywhere but the slide (the one accent)
+function periodState(S, t) {
+  SHOP.visible = S.mode === 0;
+  for (const ins of ALL) ins.ribMesh.visible = S.mode === 0 && ins.group.visible;
+  for (const ins of ALL) for (const m of meshesOf(ins)) m.material.uniforms.pPlate.value = 1;
+  if (S.mode === 1) for (const ins of ALL) for (const m of meshesOf(ins)) if (m !== NEW.loop) { m.material.uniforms.front.value = -1e3; m.material.uniforms.back.value = 0; }
+  if (S.mode === 3) {
+    for (const ins of ALL) for (const m of meshesOf(ins)) m.material.uniforms.pPlate.value = 0;
+    const slide = [...(NEW.sleeves || []), NEW.stayOut, ...(NEW.slideParts || [])].filter(Boolean);
+    for (const m of slide) { m.material.uniforms.pPlate.value = 1; m.material.uniforms.colB.value.copy(DECO_ACC); }
+    NEW.mat.uniforms.colR.value.copy(DECO_ACC);
+  }
+}
+// the plates behind the models; returns the plate's carved / engraved words (for TEXTS)
+let FROZEN = null;
+function drawBackdrop(S, t) {
+  for (const g of [ca, cb]) reset2d(g);
+  cb.clearRect(0, 0, W, H);
+  const u = t - S.t0;
+  if (S.plate === 'workshop') return PL.drawWorkshop(ca, cb, u);
+  if (S.plate === 'gallery') return PL.drawGallery(ca, cb, 9);
+  if (S.plate === 'map') { const tb = PL.drawMap(ca, cb, 9); return tb.concat(PL.mapLabels(ca, t - CUE.names + .4)); }
+  if (S.plate === 'prospect') { PL.drawProspect(ca, 9, prospectPan(t)); return []; }
+  if (S.plate === 'music') { PL.drawMusic(ca, 9); return []; }
+  if (S.plate === 'maker') { PL.drawMaker(ca, 9); return []; }
+  if (S.plate === 'hall') { PL.drawHall(ca, 9); return []; }
+  if (S.plate === 'deco') { PL.drawDeco(ca, u, { cx: 820, cy: 520, sheen: .3 + .25 * Math.sin(t * .6) }); return []; }
+  return [];
+}
+// the prospect pans with the camera's track along the floor (at about half the floor's speed: the town is far)
+const prospectPan = t => clamp(((STATE.cam ? STATE.cam.x : 0) + .2) / 2.5 * 1300 + 200, 0, PL.PROSPECT.w - W);
+// each engraved plate is a new sheet laid on the bed: it slides in from the right over a frozen frame of what came before
+// (the last plate with its words and its model, or the present day)
+const LAY = .55;
+function layNewSheet(S, t, under) {
+  if (!under) return 0;
+  const k = DK.eio((t - S.t0) / LAY), x = W * (1 - k);
+  reset2d(cs); cs.clearRect(0, 0, W, H); cs.drawImage(CA, 0, 0);
+  reset2d(ca); ca.drawImage(under, 0, 0);
+  ca.save(); ca.shadowColor = 'rgba(40,28,16,.35)'; ca.shadowBlur = 24; ca.shadowOffsetX = -6; ca.drawImage(CS, x, 0); ca.restore();
+  return x;
+}
+// the model is printed inside the plate: within the engraving's hairline border, or the woodcut's block
+function plateClip(S, off = 0) {
+  if (S.mode === 1) { const [x0, y0, x1, y1] = PL.SHEET.border; return [x0 + 9 + off, y0 + 9, x1 - 9 + off, y1 - 9]; }
+  if (S.mode === 2) { const [x0, y0, x1, y1] = PL.WOOD.block; return [x0 + 12, y0 + 12, x1 - 12, y1 - 12]; }
+  return null;
+}
+function renderPeriod(S, t, under = null) {
+  let tb = drawBackdrop(S, t);
+  const off = S.mode === 1 ? layNewSheet(S, t, under) : 0;
+  STATE.sheetOff = off;
+  if (!S.mode) { SHARED.pMode.value = 0; SHARED.Ld.value.copy(LD0); post.render(); return []; }
+  // the engraver lights every plate from the picture's upper left, wherever the camera stands
+  if (S.mode === 1) SHARED.Ld.value.set(-.55, .62, .56).normalize().applyQuaternion(camera.quaternion);
+  else SHARED.Ld.value.copy(LD0);
+  const pxm = pxPerM(camera, new THREE.Vector3(STATE.cam.x, STATE.cam.y, STATE.cam.z));
+  setPeriod(S.mode, { sp: S.mode === 2 ? 7 : 4.2, pxm, rev: [9, 9, 9] });
+  // woodcut hard cuts: two frames of misregistration on the new impression
+  const mis = S.mode === 2 && S.t0 > 0 && t - S.t0 < 2 / 30;
+  post.render({
+    mode: S.mode, A: CA, B: CB, P: PL.paperCanvas(), Lw: SHARED.Ld.value, seed: 3 + SEC.indexOf(S), inkSeed: 5,
+    halo: 8, wOut: S.mode === 2 ? 1.7 : S.mode === 1 ? 2.0 : 1.4, reg: mis ? [15, 9] : [3, 2], mOff: [off, 0], clip: plateClip(S, off),
+    plate: PL.WOOD.ochre, ink: S.mode === 2 ? PL.WOOD.ink : EPAL.ink, paper: S.mode === 2 ? PL.WOOD.paper : EPAL.paper, wash: '#8fa9b8',
+  });
+  return tb;
+}
+// a frozen frame of another section (a proof that peels off, the day that a new sheet covers)
+const SNAP = {};
+function snapshot(key, tF) {
+  if (SNAP[key]) return SNAP[key];
+  const S = secAt(tF); sceneAt(tF); camAt(tF); periodState(S, tF); renderPeriod(S, tF);
+  const [c, g] = PL.canvas(); g.drawImage(renderer.domElement, 0, 0, W, H);
+  return SNAP[key] = c;
+}
+
+function snapshotFull(key, tF) {
+  if (SNAP[key]) return SNAP[key];
+  const S = secAt(tF), st = sceneAt(tF); camAt(tF); periodState(S, tF); const tb = renderPeriod(S, tF);
+  HIDE_SUBS = true; overlay(tF, st, S, tb); HIDE_SUBS = false;
+  const [c, cg] = PL.canvas(); cg.drawImage(renderer.domElement, 0, 0, W, H); cg.drawImage(g.canvas, 0, 0, W, H);
+  return SNAP[key] = c;
+}
+
 // ───────────────────────── render ─────────────────────────
+const PEEL = [21.4, 22.3];
 function renderAt(t) {
+  const S = secAt(t);
+  const snapA = t >= PEEL[0] && t < PEEL[1] ? snapshot('peel', PEEL[0] - .001) : null;
+  const under = S.mode === 1 && t - S.t0 < LAY ? snapshotFull('lay.' + S.id, S.t0 - .001) : null;
   const st = sceneAt(t);
   camAt(t);
-  post.render();
-  overlay(t, st);
+  periodState(S, t);
+  const tb = renderPeriod(S, t, under);
+  overlay(t, st, S, tb, { snapA });
 }
 
 const durs = await fetch('voice/dur.json').then(r => r.json());
@@ -748,6 +1096,9 @@ window.TEXTS = t => { renderAt(t); return TX; };
 {
   const ev = [];
   const at = (t, type, o = {}) => ev.push({ t: +t.toFixed(4), type, ...o });
+  // the woodcut: the plate is carved (light first), the title tablet cut; each new plate a fresh impression
+  at(0, 'carve', { d: 1.6 }); at(1.2, 'carve', { d: .5, soft: 1 });
+  at(8.6, 'impress'); at(17.4, 'impress');
   // assembly
   CUE.parts.forEach(([, t1], i) => at(t1, i === 2 ? 'seat' : 'clack', { k: i }));
   at(CUE.dyeE, 'dye', { sys: 'energy' }); at(CUE.dyeT[0], 'dye', { sys: 'trans' }); at(CUE.dyeC, 'dye', { sys: 'ctrl' });
@@ -755,8 +1106,10 @@ window.TEXTS = t => { renderAt(t); return TX; };
   at(CUE.sltLand[0], 'descend'); at(CUE.sltLand[1], 'land');
   at(CUE.sltSlide[0], 'slidemove', { d: .9 }); at(CUE.sltSlide[1] - .9, 'slidemove', { d: .9, back: 1 });
   at(CUE.sbSlide[0], 'slidemove', { d: .9 }); at(CUE.sbSlide[1] - .9, 'slidemove', { d: .9, back: 1 });
-  at(CUE.names, 'tick'); at(CUE.names + 1.6, 'tick');
+  at(CUE.names - .4, 'carve', { d: .45, soft: 1 }); at(CUE.names + 1.2, 'carve', { d: .45, soft: 1 });   // the map's two tablets
   at(CUE.sltOff[0], 'lift');
+  // the proof peels off the present day
+  at(PEEL[0], 'peel', { d: PEEL[1] - PEEL[0] });
   // the ladder
   at(CUE.lipsIn[0], 'slidein'); at(CUE.lipsIn[1], 'press');
   at(CUE.buzz, 'buzz', { t1: CUE.lipsOut[0] + .2, f: CUE.rungs.reduce((a, tt, k) => (a.push([tt, (k + 2) * F1]), a), [[CUE.buzz, 2 * F1]]) });
@@ -771,21 +1124,26 @@ window.TEXTS = t => { renderAt(t); return TX; };
   at(CUE.union, 'run');
   at(CUE.posBack[0], 'slidemove', { d: .65, back: 1 });
   // history
-  at(42.6, 'draw', { d: 5.6, long: 1 });
-  for (let y = 1600; y <= 1800; y += 100) at(42.6 + 5.6 * ((TL(y) - TL(1480)) / (TL(1860) - TL(1480))), 'tick', { soft: 1 });
+  // the engravings: each plate a new sheet laid on the bed; titles cut with the burin, notes written
+  for (const t0 of [42.5, 48.0, 55.0, 64.4]) at(t0, 'sheet', { d: LAY });
+  const bur = (t0, str, script = false) => at(t0, 'burin', { d: script ? Math.max(.4, str.length * .045) : Math.max(.25, str.length * .03), script: script ? 1 : 0 });
+  bur(43.15, 'IV · CHURCHES AND TOWN BANDS'); bur(44.1, 'three hundred years, 1500s to 1800', true);
+  bur(48.6, 'V · SYMPHONY No. 5 · FINALE'); bur(49.3, 'Beethoven, Vienna, 1808', true);
+  bur(55.6, 'VI · THE F ATTACHMENT'); bur(56.1, 'C. F. Sattler, Leipzig, 1839', true); at(56.2, 'burin', { d: .8 });
+  bur(60.1, '0.90'); bur(65.0, 'VII · BELL AND BORE'); bur(65.5, 'for bigger halls', true);
   at(CUE.trioLand[0], 'descend'); at(CUE.trioLand[1], 'land', { big: 1 });
   at(TRIO_OUT[0], 'slidemove', { d: .45 });
   at(CUE.trioChord, 'chord', { notes: [{ inst: 'trombone', p: 48 }, { inst: 'trombone', p: 55 }, { inst: 'trombone', p: 64 }], d: 1.7 });
   at(TRIO_OUT[2], 'slidemove', { d: .5, back: 1 });
   at(CUE.trioOff[0], 'lift'); at(CUE.toValve[0], 'whoosh', { d: CUE.toValve[1] - CUE.toValve[0] });
-  at(CUE.valveGrow[0], 'descend', { soft: 1 }); at(CUE.valveGrow[0] + .5, 'land', { soft: 1 }); at(CUE.valveGrow[0] + .4, 'draw', { d: 1.0 }); at(CUE.valveGrow[0] + 1.4, 'clack', { soft: 1 });
+  at(CUE.valveGrow[0], 'descend', { soft: 1 }); at(CUE.valveGrow[0] + .5, 'land', { soft: 1 }); at(CUE.valveGrow[0] + 1.4, 'clack', { soft: 1 });
   at(58.8, 'note', { inst: 'trombone', p: 46, d: 1.15 });
   at(CUE.press, 'rotor'); at(CUE.loopAir[0], 'air', { d: 1.3, soft: 1 });
   at(CUE.fourth, 'note', { inst: 'trombone', p: 41, d: 1.6 });
   at(CUE.release, 'rotor', { up: 1 });
-  at(CAM_CUTS[3], 'cut');
   at(CUE.bell[0], 'stretch', { d: CUE.bell[1] - CUE.bell[0] });
-  // jazz
+  // jazz: lacquer doors open on the age and close on it
+  at(68.8, 'doors', { d: .65 }); at(78.15, 'doors', { d: .6, close: 1 });
   at(70.6, 'slidemove', { d: .8 });
   at(CUE.silence2[0], 'silence', { t1: CUE.silence2[1] });
   for (const [g0, g1] of [CUE.gliss1, CUE.gliss2]) {
@@ -805,5 +1163,12 @@ window.TEXTS = t => { renderAt(t); return TX; };
   window.EV = ev;
 }
 await document.fonts.load('600 30px Inter'); await document.fonts.load('500 19px "Plex Mono"');
+await PL.loadMap('europe.json');
+for (const f of ['30px "IM Fell English SC"', '40px "IM Fell English"', '500 32px "Bodoni Moda"', 'italic 500 22px "Bodoni Moda"', '40px "Pinyon Script"', '40px "Noto Music"', '58px Limelight', '600 20px Josefin']) await document.fonts.load(f);
 await document.fonts.ready;
+// plate V: each trombone's staff to its right, level with it (the camera is locked on the trio)
+{
+  sceneAt(51.5); camAt(51.5);
+  [BAS, NEW, ALT].forEach((ins, i) => { PL.MUSIC.staves[i].y = Math.round(scrV(ins.group.position)[1] + 2 * PL.MUSIC.gap); });
+}
 window.READY = true;

@@ -33,3 +33,17 @@ Every claim the film makes in narration or on screen, where it comes from, and w
 - The lips and the air are shown slowed ×1/100 (stated on screen); the standing waves drawn in the tube are schematic.
 - The valve slides are drawn at their ideal lengths, as U-shaped loops hanging under the valves; on a real trumpet the first and third slides lie along the instrument. Inside each casing the tube is drawn as one straight passage along the piston; real ports are more winding. The leadpipe and the bell pipe are drawn just behind the plane of the valves.
 - The modern trumpet's tone is a sampled trumpet; the silver, natural and keyed trumpets are voiced with the same samples (the keyed notes low-passed), not recordings of those instruments.
+
+## Scenes (period plates)
+
+The plates are new drawings in the manner of their periods (TREATMENT.md §0), not reproductions. What each shows, and its source:
+
+| Plate / scene | What it shows | Source |
+|---|---|---|
+| I · A trumpet of silver (engraving) | The silver trumpet as a measured antiquities plate; a centimetre scale; 57·2 cm; below, the Valley of the Kings at Thebes with the peak of el-Qurn above the valley and a rock-cut tomb entrance | Wikipedia, *Tutankhamun's trumpets* (as above); Wikipedia, *Valley of the Kings* (https://en.wikipedia.org/wiki/Valley_of_the_Kings): the valley on the West Bank at Thebes (Luxor), overlooked by el-Qurn. The landscape is drawn generically, not a particular view; the engraved plate is the way 1800s Europe published Egyptian finds, not a record of 1922 |
+| II · Trumpets at the castle gate, 1400s (woodcut) | A gate with towers, a portcullis and heralds' banners; the folded trumpet | Generic late-medieval gate; heraldry invented (a chevron, a cross), not any real house's arms. The folding: Tarr; Duffin (as above) |
+| III · The clarino (engraving) | A music page: a treble staff in D major, common time, the notes of rungs 8 to 16 appearing as they are played; J. S. Bach 1685–1750, Leipzig; G. F. Handel 1685–1759, London | Wikipedia, *Johann Sebastian Bach* (Thomaskantor in Leipzig from 1723); *George Frideric Handel* (in London from 1712). The notes are the film's D5–D6 scale (harmonics 8–16 of D2), not a quotation from either composer |
+| IV · The keyed trumpet (engraving) | Haydn's concerto, for Anton Weidinger, Vienna, 1796; the key and its hole; 11.7 cm of air column out of play | As above (*Trumpet Concerto (Haydn)*, *Keyed trumpet*; computed length) |
+| V · The valve (engraving) | Patented by Stölzel and Blühmel, Prussia, 1818; valves numbered 1·2·3 | As above (*Brass instrument valve*). The figure is today's piston trumpet (the film's model), not the 1818 design (the 1818 patent covered box and tubular valves; the piston valve as used today is Périnet's, 1838) |
+| The studio (today) | A microphone on a floor stand, headphones, a straight mute, a cup mute, a bottle of valve oil | Generic recording-studio props, drawn in code, not any particular product |
+

@@ -132,6 +132,102 @@ def gliss(t0, t1, curve, vel=.78):
     return (y * e).astype(np.float32)
 
 
+# ── the period plates' own sounds (TREATMENT.md §0): knife and chips on the woodblock, the press, the proof peeling off,
+# a fresh sheet laid on the bed, the burin in copper, lacquer doors; and brushes for the jazz age's rhythm section
+def _fit(x, m):
+    x = np.asarray(x); return x[:m] if len(x) >= m else np.pad(x, (0, m - len(x)))
+
+
+def carve(d, v=1.0):
+    """a knife and gouge in a woodblock: short rough strokes, each ending in a chip"""
+    n = int(d * SR); out = np.zeros(n)
+    t = 0.0
+    while t < d - .08:
+        L = .1 + .14 * rng.random(); tt = t_(L); m = len(tt)
+        e = np.sin(np.pi * np.clip(tt / L, 0, 1)) ** .8
+        grain = 1 + .9 * (lp(rng.standard_normal(m), 90) * 10)
+        x = _fit(bp(noise(L), 500 + 400 * rng.random(), 3200), m) * e * grain
+        s = int(t * SR); k = min(n - s, m); out[s:s + k] += x[:k] * (.6 + .4 * rng.random())
+        c = micro(3200 + 2200 * rng.random(), d=.018, v=.5 + .4 * rng.random()); cs = s + m - len(c)
+        if cs + len(c) < n: out[cs:cs + len(c)] += c
+        t += L * (.8 + .5 * rng.random())
+    return norm(out) * v
+
+
+def impress(v=1.0):
+    """the press comes down on a new impression: a soft low thump, the paper crackles off the block"""
+    d = .5; tt = t_(d)
+    E = lambda tau: _fit(env_exp(d, tau), len(tt))
+    thump = np.sin(2 * np.pi * 78 * tt * (1 - .18 * tt)) * E(.07) + .4 * np.sin(2 * np.pi * 160 * tt) * E(.03)
+    crack = _fit(hp(noise(d), 1800), len(tt)) * _fit(env_exp(d, .05), len(tt)) * .5
+    crackle = np.zeros(len(tt))
+    for _ in range(18):
+        s = int((.05 + .3 * rng.random()) * SR); c = micro(2500 + 3000 * rng.random(), d=.01, v=.15 + .25 * rng.random()); crackle[s:s + len(c)] += c
+    return norm(thump + crack + crackle) * v
+
+
+def peel(d, v=1.0):
+    """a proof lifted off the block: paper unsticking (a rising crackle), then the sheet's own air"""
+    tt = t_(d); n = len(tt); u = np.clip(tt / d, 0, 1)
+    body = _fit(bp(noise(d), 900, 6000), n) * np.sin(np.pi * u) ** 1.2 * (.4 + .6 * u)
+    out = body * .5
+    for _ in range(int(70 * d)):
+        q = rng.random() ** .7; s = int(q * (n - 600)); c = micro(2000 + 4000 * rng.random(), d=.008, v=.1 + .35 * q); out[s:s + len(c)] += c
+    out += _fit(air(d, .35, 300, 1600, 1.5), n)
+    return norm(out) * v
+
+
+def sheet(d, v=1.0):
+    """a fresh sheet slid onto the bed: a soft paper swish, then it settles"""
+    tt = t_(d + .25); u = np.clip(tt / d, 0, 1)
+    sw = _fit(hp(lp(noise(d + .25), 6500), 350), len(tt)) * (np.sin(np.pi * u) ** 1.4) * (tt < d)
+    s = int(d * SR); x = sw.copy()
+    t2 = t_(.12); m2 = len(t2)
+    tap = np.sin(2 * np.pi * 210 * t2) * _fit(env_exp(.12, .02), m2) * .5 + _fit(bp(noise(.12), 300, 2500), m2) * _fit(env_exp(.12, .015), m2) * .6
+    x[s:s + len(tap)] += tap[:len(x) - s]
+    return norm(x) * v
+
+
+def burin(d, v=1.0, script=False):
+    """a burin ploughing copper: a fine high hiss with a metal grain; script turns and lifts more often"""
+    tt = t_(d); n = len(tt)
+    gr = lp(rng.standard_normal(n), 140 if not script else 60) * 14
+    lifts = .55 + .45 * np.sign(np.sin(2 * np.pi * (2.2 if not script else 3.6) * tt + rng.random() * 6))
+    x = _fit(bp(noise(d), 3200, 9500), n) * (1 + .6 * gr) * lifts
+    ring = np.sin(2 * np.pi * (7300 + 300 * np.sin(2 * np.pi * .7 * tt)) * tt) * .08
+    e = np.clip(tt / .03, 0, 1) * np.clip((d - tt) / .05, 0, 1)
+    return norm((x + ring) * e) * v
+
+
+def doors(d, v=1.0, close=False):
+    """two lacquered panels gliding on their track, then meeting (close) or stopping (open)"""
+    tt = t_(d); u = np.clip(tt / d, 0, 1)
+    m = len(tt)
+    glide = _fit(bp(noise(d), 90, 420), m) * np.sin(np.pi * u) ** .9 * .9 + _fit(bp(noise(d), 1500, 5000), m) * np.sin(np.pi * u) ** 2 * .15
+    x = np.concatenate([glide, np.zeros(int(.4 * SR))])
+    k = clack(.9 if close else .45, .55, .3)
+    t3 = t_(.3); stop = np.sin(2 * np.pi * 95 * t3) * _fit(env_exp(.3, .05), len(t3)) * (1.0 if close else .5)
+    s = int((d - .02) * SR); x[s:s + len(k)] += k * .5; x[s:s + len(stop)] += stop
+    return norm(x) * v
+
+
+def brushes(t0, t1, beat, gaps=(), dur=None, v=.3):
+    """brushes on a snare: a stirring sweep a beat long, taps on two and four (swung); stereo, at SR"""
+    n = int((dur or t1 + 1) * SR); out = np.zeros(n)
+    tt = np.arange(n) / SR
+    m = (tt >= t0) & (tt < t1)
+    for g0, g1 in gaps: m &= ~((tt >= g0 - .05) & (tt < g1))
+    sweep = bp(rng.standard_normal(n), 2200, 9000) * (.55 + .45 * np.sin(2 * np.pi * (tt - t0) / beat) ** 2)
+    out += sweep * m * .35
+    for k in range(int((t1 - t0) / beat) + 1):
+        tb = t0 + k * beat
+        if k % 2 == 1 and m[min(n - 1, int(tb * SR))]:
+            tap = _fit(bp(noise(.18), 1500, 8000), int(.18 * SR)) * _fit(env_exp(.18, .035), int(.18 * SR))
+            s = int(tb * SR); out[s:s + len(tap)] += tap[:n - s] * 1.2
+    out = norm(out) * v
+    return np.stack([out * .9, out * 1.1], 1).astype(np.float32)
+
+
 def foley(ev, dur):
     """returns (foley, trombone notes, lip buzz), stereo at SR"""
     F = np.zeros((int(dur * SR), 2), np.float32)
@@ -169,6 +265,12 @@ def foley(ev, dur):
                 x = S.note(c['inst'], c['p'], e['d'], .7, release=.8, attack=.03)
                 add(B, x, t + .01 * k, .7, [-.3, 0, .3][k % 3])
         elif ty == 'gliss': add(B, gliss(t, e['t1'], e['f']), t, .95, .1)
+        elif ty == 'carve': add(F, carve(e['d'], .16 if e.get('soft') else .26), t, 1.0, -.1)
+        elif ty == 'impress': add(F, impress(.34), t, 1.0, 0)
+        elif ty == 'peel': add(F, peel(e['d'], .30), t, 1.0, .1)
+        elif ty == 'sheet': add(F, sheet(e['d'], .24), t, 1.0, .35)
+        elif ty == 'burin': add(F, burin(e['d'], .10 if e.get('script') else .13, bool(e.get('script'))), t, 1.0, .05)
+        elif ty == 'doors': add(F, doors(e['d'], .34, bool(e.get('close'))), t, 1.0, 0)
     return F, B, Z
 
 

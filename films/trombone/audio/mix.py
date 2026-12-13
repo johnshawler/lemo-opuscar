@@ -37,6 +37,10 @@ def rms(x, m=None):
 
 # ── score, foley, brass
 music = S.render(score(), dur=DUR, master=False)
+# the jazz age's brushes (bars 28–32), quiet in the silence before the glissando
+from foley import brushes
+sil = [(e['t'], e['t1']) for e in EV['ev'] if e['type'] == 'silence' and e['t'] > 60]
+music += brushes(68.75, 78.75, .625, gaps=sil, dur=DUR)[:len(music)] * np.abs(music).max() * .9
 music = S.room(music, size=.42, mix=.20)
 F, B, Z = foley(EV['ev'], DUR)
 F = S.room(F, size=.25, mix=.10)

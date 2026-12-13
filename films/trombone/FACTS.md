@@ -35,3 +35,19 @@ Every claim the film makes in narration or on screen, where it comes from, and w
 - The lips and the standing waves are shown slowed ×1/100 (stated on screen). The sound is real-time.
 - The glissandos stay on one harmonic (n = 4) of a continuously changing tube, as a trombonist's smear does.
 - The sackbut shown is a generic 16th-century tenor (flat stays, garland), not a specific surviving instrument.
+
+## Scenes (period plates)
+
+The history is drawn in a print style of its own era and the present day stays colour-coded (TREATMENT.md §0). The plates are invented illustrations in the manner of their periods, not copies of real prints; what they assert:
+
+| On screen | Source |
+|---|---|
+| Plate I: a brass-maker's workshop, Nuremberg, 1500s | Nuremberg was the centre of brass-instrument making in the 16th century; the surviving sackbuts cited above are Nuremberg work (Neuschel 1557, KHM Vienna; Schnitzer 1594, St Cecilia's Hall 95933) |
+| Plate II: the court of Burgundy, 1400s | Britannica, *sackbut* (the double slide, 15th century, probably in Burgundy) |
+| Plate III: England · sackbut, Italy · trombone | as above (Wikipedia, *Sackbut*; *Trombone*); coastline from Natural Earth 1:50m land (public domain) |
+| Plate IV: churches and town bands, 1500s to 1800 | as above (Wikipedia, *Sackbut*) |
+| Plate V: Beethoven, Vienna, 1808; alto, tenor and bass trombones written in alto, tenor and bass clefs | Premiere in Vienna, 22 December 1808 (Wikipedia, *Symphony No. 5 (Beethoven)*); the trombone parts in the finale are in alto, tenor and bass clefs (score at IMSLP, https://imslp.org/wiki/Symphony_No.5,_Op.67_(Beethoven,_Ludwig_van)). The notes shown are the film's chord, C3 (bass clef, second space), G3 (tenor clef, second space), E4 (alto clef, fourth line), not Beethoven's voicing |
+| Plate VI: C. F. Sattler, Leipzig, 1839 | as above (Wikipedia, *Trombone*) |
+| Plate VII: bells grew for bigger halls | as above (bell sizes); the hall is a generic 19th-century concert hall |
+| Jazz · the 1920s | the tailgate glissando from the 1910s (Kid Ory, above); the Art Deco panel stands for the jazz age as a period, not a specific venue |
+| Today: a brass workshop bench (clip-on tuner, slide oil, cloth, tool tray, dent balls, rawhide mallet) | generic present-day brass-repair bench tools; drawn in the neutral, no brand |

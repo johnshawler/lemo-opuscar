@@ -1,5 +1,7 @@
 """The Trumpet: original score. 100 bpm, 4/4; beat 0.6 s, bar 2.4 s; 38 bars.
-Series ensemble (STYLE.md §7): marimba, vibraphone, harp, glockenspiel, cello and double-bass pizzicato.
+Each era sounds like its own picture (TREATMENT.md §0): the present day on the series ensemble (marimba, vibraphone, harp,
+glockenspiel, cello and double-bass pizzicato); the engraved plates (Egypt; the Baroque to 1818) on harp or harpsichord over a
+string quartet; the woodcut 1400s on low pizzicato strings and frame drum over a drone.
 The opening figure is a bugle call: the notes of the ladder only (rungs 2 to 6, gaps between them). E♭ under Tutankhamun's
 trumpet (its ladder is on E♭), D for the natural and keyed trumpets, a bass that steps down with each valve, and at the end
 the same figure in D major with the gaps filled in. The music thins to a drone under each test scale, so the trumpet is heard.
@@ -19,7 +21,7 @@ FILLED = [19, 17, 16, 14, 12, 11, 9, 7]          # the same descent, every step 
 
 def score():
     E = []
-    def n(t, inst, p, d, v, pan=0.0, g=1.0): E.append(dict(t=round(t, 4), inst=inst, pitch=p, dur=d, vel=v, pan=pan, gain=g))
+    def n(t, inst, p, d, v, pan=0.0, g=1.0, **kw): E.append(dict(t=round(t, 4), inst=inst, pitch=p, dur=d, vel=v, pan=pan, gain=g, **kw))
 
     def bass(bar, ch, beats=(1, 3), v=.44, walk=None):
         r = CH[ch][1]
@@ -45,12 +47,26 @@ def score():
             n(t, 'contrabass_pizz', root, d, v, .1); n(t, 'vibraphone', root + 19, d + .3, .05, -.2)
             t += 2.4
 
-    # ── TOMB, bars 1–4 (0–9.6): the bugle call on harp over open fifths; glockenspiel on the downbeats
-    for bar in (1, 3): n(bt(bar), 'harp', 38, 4.6, .24, -.1); n(bt(bar), 'harp', 45, 4.6, .22, .1)
+    def quartet(t, ch, d, v=.15):
+        """string quartet, sustained: cello on the root, viola and two violins on the triad"""
+        tri, r = CH[ch]
+        for inst, p, pan in [('cellos', r + 12 if r < 40 else r, .15), ('violas', tri[0], .05), ('violin', tri[2], -.1), ('violin', tri[1] + 12, -.25)]:
+            n(t, inst, p, d, v, pan, attack=.18, release=.7)
+
+    def drum(bar, v=.36):
+        """frame drum: the low stroke on one, the rim on three, a hand stroke before the bar line"""
+        n(bt(bar), 'frame_drum', 'large', None, v, -.15); n(bt(bar, 3), 'frame_drum', 'small', None, v * .62, -.15)
+        n(bt(bar, 4.5), 'frame_drum', 'hand', None, v * .4, -.15)
+
+    def held(t0, t1, notes=((38, .14, .15), (57, .09, -.05)), inst='cellos'):   # a sustained string drone (under a test scale)
+        for p, v, pan in notes: n(t0, inst if p < 55 else 'violas', p, t1 - t0, v, pan, attack=.4, release=.8)
+
+    # ── PLATE I, bars 1–4 (0–9.6): the engraved tomb. The bugle call on harp over open fifths held in the strings
+    for t0, d in [(0, 5.0), (4.8, 5.2)]:
+        n(t0, 'cellos', 38, d, .14, -.1, attack=1.0, release=1.2); n(t0, 'violas', 57, d, .08, .1, attack=1.0, release=1.2)
     for half, steps in ((1, CALL), (3, CALL[:4] + [12, 7, 0, 7])):
         for k, s in enumerate(steps):
             n(bt(half, 1 + k), 'harp', 62 + s, 1.1, .27 * (1.12 if k % 4 == 0 else 1.0), -.25)
-            if k % 4 == 0: n(bt(half, 1 + k), 'glockenspiel', 62 + s + 24, .5, .13, .45)
     # ── LADDER, bars 5–9 (9.6–21.6): E♭, the key of the silver trumpet's ladder; thin under the buzz, the three rungs
     pad(bt(5), 'Eb', 4.6, .10, up=0)
     n(bt(5), 'contrabass_pizz', 39, 2.0, .30, .1)
@@ -59,32 +75,38 @@ def score():
     pad(bt(8), 'Eb', 2.4, .12)
     n(bt(9), 'contrabass_pizz', 39, 2.4, .30, .1); n(bt(9), 'vibraphone', 58, 2.6, .10, .2)
     # ── CLIMB, bars 10–17 (21.6–40.8): to D; the long tube draws on and folds; drones under both test scales
-    n(bt(10), 'contrabass_pizz', 38, 2.2, .38, .1); n(bt(10), 'cellos_pizz', 50, 2.2, .26, .1)
-    for k, p in enumerate([50, 57, 62, 66, 69, 74]): n(21.9 + k * .25, 'harp', p, 1.2, .14 + .01 * k, -.3 + k * .1)
-    pad(bt(11), 'D', 4.6, .11)                                        # held through the fold (23.6–26.4)
-    n(bt(11), 'contrabass_pizz', 38, 2.4, .30, .1); n(bt(12), 'contrabass_pizz', 45, 1.2, .30, .1)
+    # bars 10–11 (21.6–26.4): plate II, the woodcut 1400s — a drone on D–A, the call on low pizzicato strings, frame drum
+    n(21.6, 'cellos', 38, 4.9, .15, -.1, attack=.6, release=1.0); n(21.6, 'cellos', 45, 4.9, .13, .1, attack=.6, release=1.0)
+    for k, s in enumerate(CALL): n(bt(10, 1 + k), 'cellos_pizz', 50 + s, 1.0, .36 * (1.12 if k % 4 == 0 else 1.0), -.2)
+    drum(10, .30); drum(11, .34)
+    n(bt(12), 'contrabass_pizz', 45, 1.2, .30, .1)
     ostinato(12, 'D', .19, beats=(1, 2, 3, 4)); n(26.4, 'glockenspiel', 86, .8, .14, .45)
     drone(bt(13), bt(15))                                             # low test scale, 28.8–33.0
     bass(15, 'D', v=.34); ostinato(15, 'D', .16, beats=(1, 2, 3, 4))
-    drone(bt(16), bt(17, 4) + .4)                                     # high test scale, 36.0–40.2
-    # bar 17 beat 4 – bar 18 (40.8–43.2): Bach and Handel — a Baroque cadence, harp in sixteenths over a walking bass
+    drone(bt(16), 38.6)                                               # high test scale, 36.0–40.2: present day to 38.6,
+    held(38.6, bt(17, 4) + .4)                                        # then plate III (the Baroque) in the strings
+    # bar 17 beat 4 – bar 18 (40.8–43.2): Bach and Handel — a Baroque cadence, harpsichord in sixteenths over the quartet
     seq = [74, 73, 74, 76, 78, 76, 74, 73, 71, 69, 71, 73, 74, 73, 74, 69]
-    for k, p in enumerate(seq[:4]): n(bt(17, 4) + k * .15, 'harp', p, .4, .18, -.25)
-    for k, p in enumerate(seq[4:]): n(bt(18) + k * .15, 'harp', p, .4, .19 * (1.1 if k % 4 == 0 else 1), -.25)
-    bass(18, 'G', beats=(1, 2, 3, 4), v=.36, walk=[43, 45, 45, 38])
-    # ── DRILL, bars 19–24 (43.2–57.6): classical D (Haydn): Alberti harp under the keys landing; thin when key 1 opens
+    for k, p in enumerate(seq[:4]): n(bt(17, 4) + k * .15, 'harpsichord', p, .4, .26, -.25)
+    for k, p in enumerate(seq[4:]): n(bt(18) + k * .15, 'harpsichord', p, .4, .28 * (1.1 if k % 4 == 0 else 1), -.25)
+    quartet(bt(18), 'G', 1.2, .12); quartet(bt(18, 3), 'A7', 1.1, .12)
+    bass(18, 'G', beats=(1, 2, 3, 4), v=.30, walk=[43, 45, 45, 38])
+    # ── PLATE IV, bars 19–24 (43.2–57.6): classical D (Haydn): Alberti harpsichord and the quartet under the keys landing;
+    # thin when key 1 opens
     for bar, ch in [(19, 'D'), (20, 'A7')]:
         tri = CH[ch][0]; alb = [tri[0], tri[2], tri[1], tri[2]]
-        for k in range(8): n(bt(bar, 1 + k * .5), 'harp', alb[k % 4], .5, .17 * (1.1 if k == 0 else 1), -.25)
-        r = CH[ch][1]; bass(bar, ch, beats=(1, 3), v=.34, walk=[r, r + 7])
-    pad(bt(21), 'D', 2.4, .10)                                        # key 1 opens (48.0), the puff
-    n(bt(21), 'contrabass_pizz', 38, 2.4, .30, .1)
-    pad(bt(22), 'A', 2.4, .10); n(bt(22), 'contrabass_pizz', 45, 2.0, .30, .1)
-    drone(bt(23), bt(24, 4) + .6)                                     # keyed test scale, 52.8–57.0
-    # ── DETOUR, bars 25–29 (57.6–69.6): the modern trumpet lands, in B♭; silence; the bass steps down with each valve
-    n(58.4, 'contrabass_pizz', 34, 2.0, .44, .1); n(58.4, 'cellos_pizz', 46, 2.0, .30, .1)
-    pad(58.4, 'Bb', 3.2, .12)
-    ostinato(26, 'Bb', .15, beats=(1, 2, 3)); n(bt(26), 'contrabass_pizz', 34, 1.6, .32, .1)
+        for k in range(8): n(bt(bar, 1 + k * .5), 'harpsichord', alb[k % 4], .45, .28 * (1.1 if k == 0 else 1), -.25)
+        quartet(bt(bar), ch, 2.45, .12)
+        r = CH[ch][1]; bass(bar, ch, beats=(1, 3), v=.28, walk=[r, r + 7])
+    quartet(bt(21), 'D', 2.4, .09)                                    # key 1 opens (48.0), the puff
+    n(bt(21), 'harpsichord', 50, 1.0, .24, -.1)
+    quartet(bt(22), 'A', 2.4, .09); n(bt(22), 'harpsichord', 45, 1.0, .22, -.1)
+    held(bt(23), bt(24, 4) + .6)                                      # keyed test scale, 52.8–57.0
+    # ── PLATE V, bars 25–26 (57.6–61.7): the valve, 1818 — the modern trumpet lands, in B♭; the quartet, harpsichord strokes
+    n(58.4, 'cellos', 46, 2.0, .15, .15, attack=.12, release=.6); n(58.4, 'harpsichord', 46, 1.0, .30, -.1)
+    quartet(58.4, 'Bb', 1.6, .11)
+    for k, p in enumerate([58, 62, 65]): n(bt(26, 1 + k), 'harpsichord', p, .5, .24, -.25)
+    quartet(bt(26), 'Bb', 1.7, .10)
     # 61.75–62.4: silence (the mix gates the music). Then each valve: the ladder's root, one semitone lower each time
     for t, p in [(64.0, 33), (66.5, 32), (68.3, 31)]:
         n(t, 'contrabass_pizz', p, 1.8, .42, .1); n(t, 'cellos_pizz', p + 12, 1.6, .24, .1)
@@ -114,4 +136,5 @@ def score():
     return E
 
 
-SCORE_INSTRUMENTS = ['marimba', 'vibraphone', 'harp', 'glockenspiel', 'cellos_pizz', 'contrabass_pizz']
+SCORE_INSTRUMENTS = ['marimba', 'vibraphone', 'harp', 'glockenspiel', 'cellos_pizz', 'contrabass_pizz', 'cellos', 'violas',
+                     'violin', 'harpsichord', 'frame_drum']
