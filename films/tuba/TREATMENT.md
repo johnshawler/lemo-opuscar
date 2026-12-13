@@ -4,6 +4,31 @@ Style: Color-Coded Mechanism (`styles/precise-mechanism`). 1920×1080, 24 fps, 9
 
 Colour roles for the bass: **energy** (yellow) = the lips and the mouthpiece; **transmission** (green) = the air column and the tube that holds it; **control** (violet) = what changes the column's length: finger holes, keys, valves and their loops; **accent** (red) = the one part acting now (the open hole, the open key, the pressed valve).
 
+## 0. Scenes (revision of 13 December 2026)
+
+The user asked for scenes around the film: history drawn in a period library style per era, with the instruments redrawn in that style; how it works in a present-day place, in the colour-coded look. The voice, the script and the timings stay; the models stay exact, only their drawing changes. Styles: Woodcut Print (`styles/woodcut`), Copperplate Engraving (`styles/engraving`), Color-Coded Mechanism (`styles/precise-mechanism`), each by its `STYLE.md`.
+
+**Three ways, and the choice.** A: one engraved frame for all history (the 1590s look like the 1830s). B: a style per era, one plate per beat, how it works in a present-day place. C: the present day as frame, history as prints held in it. **Chosen: B.** The late 1500s are woodcut, 1821–1835 engraving. The present-day place is **a band room**: risers, chairs and stands, a tuba stand; the player's face (from *The Brass Family*) at the mouthpiece.
+
+| Part | Time | Era | Style | Plate / place | Camera | What |
+|---|---|---|---|---|---|---|
+| A | 0–13.5 | late 1500s | Woodcut | Plate I: a Gothic church, Auxerre: pillars and vault, a lectern with a choir book; light carved through a window | the plate carves itself; slow push | The serpent carves on; it is wood, not brass, so its one colour plate is a warm umber in its cuts; "2.2 m" in the margin |
+| B | 13.5–27.5 | today | Color-coded | The band room | the print peels off; close on the lips → pull out | Lips, the column, holes opening, the scale |
+| C1 | 27.5–37.9 | 1821 | Engraving | Plate II: a Paris patent plate: the ophicleide, its keys | a new sheet laid down; push to the keys | Keys over wide holes; a wash on the holes that open |
+| C2 | 37.9–46.0 | 1830 | Engraving | Plate III: a music page: Berlioz, *Symphonie fantastique*, the *Dies irae* | new sheet; locked | The chant on the staff, each note as the key opens |
+| C3 | 46.0–58.0 | 1835 | Engraving | Plate IV: a Berlin patent plate: the bass tuba in F, five valves | new sheet; push to the valves | A valve goes down; a wash runs into its loop: valves add tube |
+| D | 58.0–90 | today | Color-coded | The band room | the sheet lifts off; as before | Today's tuba, the pedal, the staircase, the fourth valve, the three basses, title block |
+
+**How the models are redrawn.** As in *The Trombone*: the same geometry in every look. Woodcut: black wood with white cuts along each tube, wide where the light falls, a white knife halo, the one colour plate (brass ochre) printed only in the instrument's cuts. Engraving: swelling hatch lines along each tube, a crossing family in the shadow, bare paper on the highlight, outlines in several runs; washes only where the film needs them. Lines are measured on the sheet, so they scale with the loupe; they follow the tubes, so nothing boils.
+
+**Type in each part.** Woodcut: subtitles as letterpress captions in the bottom margin (IM Fell English); plate titles carved (IM Fell English SC); no labels on the image. Engraving: roman capitals cut glyph by glyph (Bodoni Moda), italics for names, script notes (Pinyon Script); readouts engraved as figures; subtitles in script on a deckled paper slip, bottom centre. Present day: as before (Inter, IBM Plex Mono, FIG lines).
+
+**Transitions.** Within a style: woodcut hard cuts with two frames of misregistration; engraving "a new sheet laid on the bed". Between styles: a print peels off to reveal the present day; a fresh sheet is laid down over it to go back.
+
+**Sound in each part.** Woodcut: low pizzicato strings and frame drum over a drone; knife and chip foley while plates carve. Engraving: harpsichord and string quartet; burin hiss while lines are cut, paper on each new sheet. Present day: the series ensemble. The instrument's own notes, scales and calls stay as before.
+
+The shot list below is the original; where it differs from the table above, the table wins.
+
 ## 1. Three structures, and the choice
 
 **A. Making the bottom of the band.** A bass has to reach low, and to play every note down there. Four hundred years of answers: a long wooden tube with finger holes (the serpent, c. 1590), a brass one with big keys over wide holes (the ophicleide, 1821), one with valves that add tube instead of taking it away (the bass tuba, 1835), and today's tuba, whose wide bore lets its lowest rung speak and whose fourth valve fills the octave above it. History and mechanism are one story.

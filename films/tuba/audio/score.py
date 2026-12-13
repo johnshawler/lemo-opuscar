@@ -1,5 +1,7 @@
-"""The Tuba: original score. 3/4 at 120 beats a minute; a beat is 0.5 s, a bar 1.5 s.
-Series ensemble (STYLE.md §7): marimba, vibraphone, harp, glockenspiel, cello and double-bass pizzicato. A waltz.
+"""The Tuba: original score. 3/4 at 120 beats a minute; a beat is 0.5 s, a bar 1.5 s. A waltz.
+Each era sounds like its own picture (TREATMENT.md §0): the woodcut church of the late 1500s on low pizzicato strings and
+a frame drum over a held drone; the present day on the series ensemble (STYLE.md §7: marimba, vibraphone, harp,
+glockenspiel, cello and double-bass pizzicato); the engraved plates of 1821–1835 on harpsichord and a string quartet.
 The serpent's section is a chant in D on open fifths; under the lips and the serpent's scale only a drone; the ophicleide's
 section turns to D minor and holds still under the Dies irae; the bass tuba's section is in F and empties out for its valves;
 today's tuba brings a B♭ waltz, steps aside for the pedal, doubles the run down the bottom octave high on the marimba (so
@@ -18,7 +20,7 @@ CH = {
 
 def score():
     N = []
-    def n(t, inst, p, d, v, pan=0.0): N.append(dict(t=round(t, 4), inst=inst, pitch=p, dur=d, vel=v, pan=pan, gain=1.0))
+    def n(t, inst, p, d, v, pan=0.0, **kw): N.append(dict(t=round(t, 4), inst=inst, pitch=p, dur=d, vel=v, pan=pan, gain=1.0, **kw))
 
     def waltz(bar, ch, v=.15, inst='marimba', bv=.34, pan=-.2):     # oom-pah-pah: the root, then the chord twice
         tri, r = CH[ch]
@@ -37,42 +39,68 @@ def score():
             if fifth: n(t, 'vibraphone', root + 31, d + .3, .045, -.2)
             t += 1.5
 
-    # ── SERPENT, bars 1–9 (0–13.5): open fifths in D on the harp; a chant on the vibraphone; the glockenspiel as it draws
-    for bar in (1, 3, 5, 7): n(bt(bar), 'harp', 38, 3.2, .24, -.1); n(bt(bar), 'harp', 45, 3.2, .22, .1)
-    n(.3, 'glockenspiel', 86, .6, .10, .45)
+    # ── the period ensembles
+    def quartet(t, ch, d, v=.12):
+        """string quartet, sustained: cello on the root, viola and two violins on the triad"""
+        tri, r = CH[ch]
+        for inst, p, pan in [('cellos', r + 12 if r < 40 else r, .15), ('violas', tri[0], .05), ('violin', tri[2], -.1), ('violin', tri[1] + 12, -.25)]:
+            n(t, inst, p, d, v, pan, attack=.18, release=.7)
+
+    def hwaltz(bar, ch, v=.22, qv=.08):            # the engraved plates' waltz: harpsichord oom-pah-pah over the quartet
+        tri, r = CH[ch]
+        n(bt(bar), 'harpsichord', r + 12 if r < 40 else r, .6, v * 1.4, -.2)
+        for b in (2, 3):
+            for p in tri: n(bt(bar, b), 'harpsichord', p, .35, v * (1.0 if b == 2 else .85), -.25)
+        quartet(bt(bar), ch, 1.45, qv)
+
+    def sdrone(t0, t1, root, v=.12, fifth=True):     # the plates' drone: a held cello root (and the violas' fifth)
+        n(t0, 'cellos', root if root >= 36 else root + 12, t1 - t0, v, .15, attack=.25, release=.6)
+        if fifth: n(t0, 'violas', root + 19, t1 - t0, v * .6, -.05, attack=.25, release=.6)
+
+    def drum(bar, v=.30):
+        """frame drum in 3/4: the low stroke on one, the hand before three, the rim on three"""
+        n(bt(bar), 'frame_drum', 'large', None, v, -.15); n(bt(bar, 2.5), 'frame_drum', 'hand', None, v * .4, -.15)
+        n(bt(bar, 3), 'frame_drum', 'small', None, v * .6, -.15)
+
+    # ── WOODCUT, bars 1–9 (0–13.5): the serpent in the church. A held drone on D–A in the cellos; the chant plucked low in
+    # D Dorian; a frame drum from bar 2
+    for t0, d in [(0, 7.2), (6.8, 6.9)]:
+        n(t0, 'cellos', 38, d, .15, -.1, attack=1.2, release=1.4); n(t0, 'cellos', 45, d, .13, .1, attack=1.2, release=1.4)
+    for bar in (1, 3, 5, 7): n(bt(bar), 'contrabass_pizz', 38, 1.2, .30, .1)
     chant = [(62, 1), (64, 1), (65, 1), (67, 2), (65, 1), (64, 1), (62, 2), (60, 1), (62, 2)]      # D Dorian, in beats
     t = bt(2)
-    for k, (p, l) in enumerate(chant): n(t, 'vibraphone', p, l * BEAT + .4, .14 * (1.1 if k in (0, 3, 6) else 1), .2); t += l * BEAT
-    for bar in (5, 6): n(bt(bar, 2), 'marimba', 69, .3, .12, -.2); n(bt(bar, 3), 'marimba', 74, .3, .11, -.2)
-    n(bt(6), 'harp', 57, 1.2, .14, .2)
-    for bar, ch in [(7, 'D5'), (8, 'C'), (9, 'D5')]:                    # under v02: a quiet waltz in D
-        tri, r = CH[ch]; n(bt(bar), 'cellos_pizz', r + 12, .9, .26, .1)
-        for b in (2, 3): n(bt(bar, b), 'harp', tri[1], .4, .12, -.2); n(bt(bar, b), 'harp', tri[2], .4, .10, .2)
-    n(11.3, 'glockenspiel', 86, .5, .09, .45)
+    for k, (p, l) in enumerate(chant): n(t, 'cellos_pizz', p - 12, l * BEAT + .3, .40 * (1.1 if k in (0, 3, 6) else 1), -.2); t += l * BEAT
+    for bar in range(2, 10): drum(bar, .26 if bar < 5 else .32)
+    for bar in (5, 6): n(bt(bar, 2), 'violas_pizz', 57, .4, .26, .25); n(bt(bar, 3), 'violas_pizz', 62, .4, .24, .25)
+    for bar, ch in [(7, 'D5'), (8, 'C'), (9, 'D5')]:                    # under v02: a quiet waltz in D, plucked
+        tri, r = CH[ch]; n(bt(bar), 'cellos_pizz', r + 12, .9, .36, .1)
+        for b in (2, 3): n(bt(bar, b), 'violas_pizz', tri[1], .4, .24, -.2); n(bt(bar, b), 'violas_pizz', tri[2], .4, .20, .2)
+    n(11.3, 'violas_pizz', 74, .5, .22, .35)                             # the six holes
     # ── HOLES, bars 10–18 (13.5–27.0): a C drone under the buzz and the scale; a small waltz in C under v06
     drone(13.6, 18.2, 36, .13)
     n(18.4, 'harp', 48, 1.0, .16, -.1); n(18.4, 'harp', 55, 1.0, .14, .1)
     drone(19.3, 23.1, 36, .11, fifth=False)                              # the scale C2 … B2, 19.5–23.0
     n(23.2, 'glockenspiel', 84, .5, .10, .45)
     for bar, ch in [(17, 'C'), (18, 'G7')]: waltz(bar, ch, .12, inst='harp', bv=.26)
-    # ── KEYS, bars 19–31 (27.0–46.0): D minor; still under the key demo and the Dies irae
-    n(28.4, 'contrabass_pizz', 38, 1.4, .40, .1); n(28.4, 'cellos_pizz', 50, 1.4, .28, .1); pad(28.4, 'Dm', 1.4, .10)
-    for bar, ch in [(21, 'Dm'), (22, 'Gm'), (23, 'A7')]: waltz(bar, ch, .14)
-    n(bt(24), 'contrabass_pizz', 38, 1.5, .32, .1); pad(bt(24), 'Dm', 1.5, .09)
-    for k in range(9): n(32.4 + k * .11, 'glockenspiel', [86, 89, 93, 86, 89, 93, 86, 89, 93][k] - 12, .3, .05, .4)   # the keys take their colour
-    drone(34.2, 37.4, 38, .13)                                           # the key demo: C3, E3
-    n(38.3, 'glockenspiel', 86, .6, .12, .45); pad(38.3, 'Dm', 3.0, .09)  # Berlioz
+    # ── KEYS, bars 19–31 (27.5–46.0), the engraved plates: harpsichord and string quartet. D minor; still under the key demo
+    # and the Dies irae
+    n(28.4, 'harpsichord', 50, 1.0, .34, -.2); n(28.4, 'harpsichord', 38, 1.0, .28, -.1); quartet(28.4, 'Dm', 1.4, .12)
+    for bar, ch in [(21, 'Dm'), (22, 'Gm'), (23, 'A7')]: hwaltz(bar, ch)
+    n(bt(24), 'harpsichord', 50, .8, .28, -.2); quartet(bt(24), 'Dm', 1.5, .10)
+    for k, p in enumerate([62, 65, 69, 74, 77, 81, 74, 77, 81]): n(32.4 + k * .11, 'harpsichord', p, .3, .16, .3)   # the keys take their colour
+    sdrone(34.2, 37.4, 38, .11)                                          # the key demo: C3, E3
+    n(38.3, 'harpsichord', 74, .6, .24, .3); quartet(38.3, 'Dm', 3.0, .09)  # Berlioz
     for bar, ch in [(27, 'Dm'), (28, 'A7')]:
-        tri, r = CH[ch]; n(bt(bar), 'contrabass_pizz', r, .9, .30, .1)
-        for b in (2, 3): n(bt(bar, b), 'harp', tri[0], .35, .12, -.2); n(bt(bar, b), 'harp', tri[2], .35, .10, .2)
-    drone(41.3, 46.0, 38, .17)                                           # the Dies irae, 41.5–46.0: a held D minor, nothing else
-    pad(41.3, 'Dm', 4.5, .06, up=0)
+        tri, r = CH[ch]; n(bt(bar), 'harpsichord', r + 12, .6, .28, -.2)
+        for b in (2, 3): n(bt(bar, b), 'harpsichord', tri[0], .35, .20, -.25); n(bt(bar, b), 'harpsichord', tri[2], .35, .18, -.15)
+    sdrone(41.3, 46.0, 38, .13)                                          # the Dies irae, 41.5–46.0: a held D minor, nothing else
+    n(41.3, 'violin', 65, 4.7, .06, -.2, attack=.4, release=.8)
     # ── VALVES (46.0–58.0): F major under v10; empty for the open note and the valves
-    n(46.8, 'contrabass_pizz', 41, 1.5, .40, .1); n(46.8, 'cellos_pizz', 53, 1.5, .28, .1); pad(46.8, 'F', 1.5, .10)
-    for bar, ch in [(33, 'F'), (34, 'C7'), (35, 'F')]: waltz(bar, ch, .13)
-    for k in range(5): n(51.6 + k * .16, 'glockenspiel', 84 + 2 * k, .3, .06, .4)    # the valves take their colour
-    drone(52.4, 53.8, 41, .12, fifth=False)                              # F2 open, 53.0; silence 53.9–54.45; E2, E♭2: alone
-    n(57.4, 'harp', 46, .5, .14, -.2); n(57.7, 'harp', 50, .5, .14, 0); n(57.85, 'harp', 53, .6, .15, .2)   # pickup to B♭
+    n(46.8, 'harpsichord', 53, 1.0, .34, -.2); n(46.8, 'harpsichord', 41, 1.0, .28, -.1); quartet(46.8, 'F', 1.5, .12)
+    for bar, ch in [(33, 'F'), (34, 'C7'), (35, 'F')]: hwaltz(bar, ch, .20)
+    for k in range(5): n(51.6 + k * .16, 'harpsichord', 72 + 2 * k, .3, .16, .3)    # the valves take their colour
+    sdrone(52.4, 53.8, 41, .10, fifth=False)                             # F2 open, 53.0; silence 53.9–54.45; E2, E♭2: alone
+    n(57.4, 'harpsichord', 46, .5, .26, -.2); n(57.7, 'harpsichord', 50, .5, .26, 0); n(57.85, 'harpsichord', 53, .6, .28, .2)   # pickup to B♭
     # ── BOTTOM (58.0–80.5): a B♭ waltz; silence before the pedal; the run doubled high; B♭ when the octave is whole
     n(58.9, 'contrabass_pizz', 34, 1.4, .42, .1); n(58.9, 'cellos_pizz', 46, 1.4, .30, .1); pad(58.9, 'Bb', 1.4, .11)
     for bar, ch in [(41, 'Bb'), (42, 'Eb'), (43, 'F7'), (44, 'Bb')]: waltz(bar, ch, .14)
@@ -99,4 +127,5 @@ def score():
     return N
 
 
-SCORE_INSTRUMENTS = ['marimba', 'vibraphone', 'harp', 'glockenspiel', 'cellos_pizz', 'contrabass_pizz']
+SCORE_INSTRUMENTS = ['marimba', 'vibraphone', 'harp', 'glockenspiel', 'cellos_pizz', 'contrabass_pizz', 'cellos', 'violas_pizz', 'frame_drum',
+                     'harpsichord', 'violin', 'violas']

@@ -5,16 +5,25 @@
 // note into the gap below it (Dresden, c. 1750); a rotor adds a loop and the whole ladder turns down (1814, 1830s); a thumb
 // rotor swaps the F horn for a shorter B♭ horn, whose high rungs sit further apart (1897). The three horns end to one scale,
 // the hand back in the bell.
+// Scenes (TREATMENT.md §0): the history is engraved, plate by plate (a hunt, Dresden, Mozart, a patent, a maker's
+// catalogue), the horns redrawn as engravings; how it works is colour-coded, in a practice room today.
 import * as THREE from 'three';
 import { makePost } from './post.js';
 import { makeMat } from './mat.js';
 import { ellipsoid } from './geo.js';
 import { PAL, hunting, handHorn, doubleHorn, hand, HUNT, NATH, DH as DHD, ROTORS } from './hornset.js';
 import { FULL, VO, CUE, SLOW, CAM_CUTS } from './timeline.js';
+import { SHARED } from './mat.js';
+import { setPeriod, pxPerM } from './period.js';
+import * as PL from './plates.js';
+import { engraveText, writeScript, leader as eLeader, measure as eMeasure, PAL as EPAL } from './eng/plate.js';
+import { makeFace } from './face.js';
+import { makeRoom } from './room.js';
 
 THREE.ColorManagement.enabled = false;
 const QS = new URLSearchParams(location.search);
 const NOSUBS = QS.has('nosubs');
+let HIDE_SUBS = false;                 // set while a frozen frame is taken (the subtitle is not part of the sheet)
 const W = 1920, H = 1080, PI = Math.PI;
 const deg = d => d * PI / 180;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -50,11 +59,40 @@ const END = { z: -.12, hu: -.74, nh: .14, db: .86 };          // the ending: thr
 function shadowA(ins, y, a = 1) { ins.ribMesh.material.uniforms.a.value = .16 * a * (1 - clamp(y / .35)); }
 const setDye = (m, front, colB, back = 0) => { const u = m.material.uniforms; u.front.value = front; if (colB) u.colB.value.copy(colB); u.back.value = back; };
 
-// lips (energy), on the hunting horn's funnel rim
-const lipG = ellipsoid(.0075, .0068, .017, 32, 16);
-const LIPU = new THREE.Mesh(lipG, makeMat({ colA: PAL.neutral, colB: PAL.energy, edge: .003 }));
-const LIPL = new THREE.Mesh(lipG, makeMat({ colA: PAL.neutral, colB: PAL.energy, edge: .003 }));
-HU.inner.add(LIPU, LIPL); LIPU.visible = LIPL.visible = false;
+// the player's face at the hunting horn's rim (the lips: energy); the head upright, the horn's plane tilted to it
+const FACE = makeFace(PAL, { rim: HU.mpLen / .088 * .95 });
+const FACEG = new THREE.Group(); FACEG.add(FACE.group); FACE.group.visible = true; FACEG.visible = false;
+FACEG.rotation.x = -Math.PI / 4; HU.inner.add(FACEG);
+// the practice room (colour-coded parts only)
+const RM = makeRoom(PAL); scene.add(RM.root);
+// the practice room, cheated per shot: each set stands in its own shot's margins, clear of the horn, the spiral and the
+// labels (the floor is shared, the views are not)
+const SETS = { B: new THREE.Group(), D: new THREE.Group(), F: new THREE.Group(), END: new THREE.Group() };
+for (const k in SETS) RM.root.add(SETS[k]);
+const SET_SPANS = [['B', 11.2, 28.8], ['D', 53.8, 64.0], ['F', 64.0, 79.2], ['END', 79.2, 1e9]];
+{
+  const P = (k, obj, x, z, o = {}) => RM.place(obj, x, z, { ...o, into: SETS[k] });
+  const bands = (k, a, b, n, gap, w, al) => {     // the window's bars: parallel soft bands on the floor
+    const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), nx = -dz / L, nz = dx / L;
+    for (let i = 0; i < n; i++) SETS[k].add(RM.band([a[0] + nx * gap * i, a[1] + nz * gap * i], [b[0] + nx * gap * i, b[1] + nz * gap * i], w, al));
+  };
+  // B (the wide shot): the chair and the music stand at the top edge, a page on the floor; the window's bars bottom left
+  P('B', RM.chair(), .05, -1.62, { ry: .15, sh: [.26, .26, .1] });
+  P('B', RM.stand(), .44, -1.2, { ry: Math.PI - .1, sh: [.3, .3, .06] });
+  P('B', RM.pages(), .26, -.9, { ry: .3 });
+  bands('B', [-.66, .2], [-.42, .52], 3, -.12, .045, .1);
+  // D (close on the rotors): the mute at the top edge, the valve oil and pages in the bottom-right corner
+  P('D', RM.mute(), -.06, -.56, { ry: .35, sh: [.16, .06, .12] });
+  P('D', RM.bottle(), .74, .16, { sh: [.035, .035] });
+  P('D', RM.pages(), .82, -.02, { ry: -.4 });
+  // F (the double horn): the metronome and the mute along the top edge
+  P('F', RM.metronome(), .2, -.72, { ry: .3, sh: [.07, .07] });
+  P('F', RM.mute(), -.02, -.84, { ry: .3, sh: [.16, .06, .12] });
+  // the ending, from above: the piano's corner top right (the metronome on it), the chair bottom right, pages
+  P('END', RM.piano(), 1.36, -.84, { ry: 0, sh: [.8, .34, .12] });
+  P('END', RM.chair(), 1.2, .55, { ry: -2.3, sh: [.26, .26, .1] });
+  P('END', RM.pages(), .38, .62, { ry: .25 });
+}
 
 // the hands: one for the hand horn, one for the modern horn (the ending). A wrap holds the pose on the bell's axis.
 function handRig(ins, inside = false) {
@@ -127,8 +165,8 @@ const CAMS = [
   [ // shot 1: the hunting horn draws itself on; slow orbit
     K(0, 36, 16, 2.35, .14, 0, .04), K(11.2, 31, 4, 2.25, .14, 0, .04),
   ],
-  [ // shot 2: close on the mouthpiece, then pull out: the horn left, the spiral right
-    K(11.2, 24, -36, .32, RIMH.x + .04, 0, RIMH.z), K(14.6, 25, -32, .31, RIMH.x + .045, 0, RIMH.z),
+  [ // shot 2: close on the player's lips at the mouthpiece (the face in profile), then pull out: the horn left, the spiral right
+    K(11.2, 40, 14, .54, RIMH.x + .04, 0, RIMH.z), K(14.6, 40, 12, .52, RIMH.x + .042, 0, RIMH.z),
     KR(16.4, 34, -6, 2.6, HUO, .3), KR(28.8, 33, 4, 2.55, HUO, .3),
   ],
   [ // shot 3: the hand horn lands; push in to its bell; the hand
@@ -161,9 +199,12 @@ function hermite(keys, t) {
   const o = {}; for (const f of CAMKEYS) o[f] = h00 * a[f] + h10 * h * tan(i, f) + h01 * b[f] + h11 * h * tan(i + 1, f);
   return o;
 }
+// the engraved plates III and V are locked (a sheet on the bed); the camera moves on when the present day returns
+const LOCKS = [[44.8, 48.0], [65.25, 69.8]];
 function camAt(t) {
+  for (const [a, b] of LOCKS) if (t >= a && t < b) t = a;
   let si = 0; while (si < CAM_CUTS.length && t >= CAM_CUTS[si]) si++;
-  let c = hermite(CAMS[si], t);
+  let c = hermite(CAMS[si], t); STATE.cam = c;
   if (QS.has('cam')) { const v = QS.get('cam').split(',').map(Number); c = { el: v[0], az: v[1], d: v[2], x: v[3], y: v[4], z: v[5] }; }
   const el = deg(c.el), az = deg(c.az);
   camera.position.set(c.x + c.d * Math.cos(el) * Math.sin(az), c.y + c.d * Math.sin(el), c.z + c.d * Math.cos(el) * Math.cos(az));
@@ -175,6 +216,10 @@ function camAt(t) {
 const V3 = new THREE.Vector3();
 const scr = (x, y, z) => { V3.set(x, y, z).project(camera); return [(V3.x + 1) / 2 * W, (1 - V3.y) / 2 * H, V3.z]; };
 const scrV = v => scr(v.x, v.y, v.z);
+if (QS.has('probe')) {     // layout probe for placing the room: screen → floor, floor → screen
+  window.PROBE = (sx, sy) => { const v = new THREE.Vector3(sx / W * 2 - 1, 1 - sy / H * 2, .5).unproject(camera), d = v.sub(camera.position).normalize(), k = -camera.position.y / d.y; return [camera.position.x + d.x * k, camera.position.z + d.z * k]; };
+  window.SCR = (x, y, z) => scr(x, y, z);
+}
 
 // ───────────────────────── one frame: state ─────────────────────────
 const STATE = {};
@@ -199,15 +244,17 @@ function sceneAt(t) {
     HU.mat.uniforms.vis.value.set(-1, dk); HU.mpMesh.visible = dk > 0;
     setDye(HU.mpMesh, end ? 99 : t < CUE.dyeE ? -1 : (HU.mpLen + .01) * eo(seg(t, CUE.dyeE, CUE.dyeE + .5)), COL.energy);
     setDye(HU.mesh, end ? 99 : t < CUE.dyeT[0] ? -1 : (HU.L + .05) * seg(t, ...CUE.dyeT), COL.trans);
+    // the face: slides in, the lips seal round the rim and buzz (slowed), then it leaves; as the camera pulls out, the
+    // skin falls away from the lips (cut back by its distance from them) and the lips alone play the ladder
     const lipsVis = !end && t >= CUE.lipsIn[0] && t < CUE.lipsOut[1];
-    LIPU.visible = LIPL.visible = lipsVis;
+    FACEG.visible = lipsVis;
     if (lipsVis) {
-      const inK = eo(seg(t, ...CUE.lipsIn)), outK = ei(seg(t, ...CUE.lipsOut));
-      const gap = .0036 * buzzAmp(t) * Math.pow(Math.max(0, Math.sin(phaseBuzz(t))), .8);
-      const x = -HU.mpLen - .0062 - .05 * (1 - inK) - .08 * outK;
-      LIPU.position.set(x, .0068 + gap / 2, 0); LIPL.position.set(x, -.0068 - gap / 2, 0);
-      const lf = lerp(-.01, .01, eo(seg(t, CUE.lipsIn[1], CUE.lipsIn[1] + .4)));
-      setDye(LIPU, lf, COL.energy); setDye(LIPL, lf, COL.energy);
+      const gap = .0038 * buzzAmp(t) * Math.pow(Math.max(0, Math.sin(phaseBuzz(t))), .8);
+      const slide = 130 * (1 - eo(seg(t, ...CUE.lipsIn))) + 160 * ei(seg(t, ...CUE.lipsOut));      // mm from contact
+      FACEG.position.set(-HU.mpLen + .0015 - slide * .001, 0, 0);
+      FACE.update(slide - 1.5, gap * 1000 / 2, 1 - ss(clamp(slide / 4)));
+      setDye(FACE.mesh, t < CUE.lipsIn[1] ? -9 : lerp(-2, 0, eo(seg(t, CUE.lipsIn[1], CUE.lipsIn[1] + .7))), COL.energy);
+      FACE.mesh.material.uniforms.vis.value.set(-1e9, t < 14.45 ? 40 : .6 + 13 * Math.pow(1 - ss(seg(t, 14.45, 15.05)), 1.5));
     }
     const u = HU.mat.uniforms;
     if (!end && t < 16) { const a = ringAmp(t); u.waveAmp.value = a * .8; u.waveN.value = BUZZN; u.wavePh.value = phaseBuzz(t); u.waveL.value = HU.L; u.waveS0.value = 0; }
@@ -334,7 +381,7 @@ function readout(id, t, t0, t1, x, y, key, val, sub, { align = 'left', valCol = 
 // subtitles
 let SUBS = [];
 function subs(t) {
-  if (NOSUBS) return;
+  if (NOSUBS || HIDE_SUBS) return;
   for (const s of SUBS) if (t >= s.t0 && t < s.t1) txt('sub.' + s.id, s.text, 112, H - 64, F.sub, PAL.ink, { ls: -.2, pass: true });
 }
 
@@ -513,26 +560,17 @@ function endCaps(t) {
   });
 }
 
-function overlay(t, st) {
-  g.clearRect(0, 0, W, H); TX = [];
-  fig(t, .3, 10.9, 'FIG. 1 · HUNTING HORN, FRANCE, 1720s');
+// the colour-coded parts (today): B 11.2–28.8, D 53.8–65.25, F 69.8–90. The history between them is engraved
+// (overlayEngraving): its labels live there.
+function overlayCC(t, st) {
   fig(t, 11.5, 28.5, 'FIG. 2 · LIPS, AIR AND A LADDER OF NOTES');
-  fig(t, 29.1, 47.7, 'FIG. 3 · THE HAND HORN, c. 1750');
-  fig(t, 48.3, 63.7, 'FIG. 4 · THE ROTARY VALVE, VIENNA, 1830s');
-  fig(t, 64.3, 78.9, 'FIG. 5 · TWO HORNS IN ONE, 1897');
+  fig(t, 54.1, 63.7, 'FIG. 4 · THE ROTARY VALVE, VIENNA, 1830s');
+  fig(t, 70.1, 78.9, 'FIG. 5 · TWO HORNS IN ONE, 1897');
   fig(t, 79.5, 85.2, 'FIG. 6 · THREE HORNS, ONE SCALE');
 
-  // shot 1: the hunting horn
-  if (t >= 1.0 && t < 11.2) {
-    const b = HU.at(HU.L * .42);
-    label('hunt', t, 1.2, 6.9, HU.world(b.x, .01, b.z), [1240, 250], 'Hunting horn', 'trompe de chasse · France, 1720s', PAL.trans);
-    readout('len', t, CUE.len, 10.7, 1276, 690, 'TUBE', '4.5 m', 'coiled to sit over a shoulder');
-    label('bell', t, CUE.back, 10.7, BELLH, [560, 140], 'Bell', 'points back, past the rider', PAL.trans, { align: 'right' });
-  }
-  bellArrow(t);
   // shot 2: lips, air, the spiral
   if (t >= 11.4 && t < 16.0) label('lips', t, 11.5, 15.5, HU.world(-HU.mpLen - .006, .009, .0), [760, 760], 'Lips', 'energy: they buzz on the rim', PAL.energy);
-  if (t >= 11.4 && t < 15.1) { const b = HU.at(.12); label('air', t, 11.5, 14.6, HU.world(b.x, .008, b.z), [240, 430], 'Air column', 'transmission: it rings', PAL.trans); }
+  if (t >= 11.4 && t < 15.1) { const b = HU.at(.12); label('air', t, 11.5, 14.6, HU.world(b.x, .008, b.z), [1230, 730], 'Air column', 'transmission: it rings', PAL.trans); }
   lipTag(t);
   spiral(t);
   turnsReadout(t);
@@ -540,27 +578,17 @@ function overlay(t, st) {
     const k = ss(seg(t, CUE.call[0].t - .3, CUE.call[0].t)) * (1 - ss(seg(t, CAM_CUTS[1] - .4, CAM_CUTS[1])));
     txt('call', 'A HUNTING CALL · RUNGS 8 TO 16', 112, 860, F.small, PAL.ink, { alpha: k, ls: 1.6 });
   }
-  // shot 3: the hand horn, the hand
-  if (t >= 29.8 && t < 34.8) { const b = NH.at(NH.L * .45); label('nat', t, 30.0, 34.3, NH.world(b.x, .01, b.z), [150, 170], 'Hand horn in F', 'natural horn, 3.7 m · Dresden, c. 1750', PAL.trans); }
-  if (t >= 33.6 && t < 38.9) label('hand', t, 33.8, 38.5, HN.h.localToWorld(new THREE.Vector3(.06, .02, 0)), [520, 820], 'Hand', 'control: it shapes the bell’s throat', st.close > .5 ? PAL.accent : PAL.ctrl);
-  readout('bend', t, CUE.bend[0] - .1, 39.0, SP.cx - 300, SP.cy + spR(SP.m1) + 64, 'HAND CLOSED', 'F4 bends to E4', null, { valCol: PAL.accent });
-  if (t >= CUE.mozart - .6 && t < CAM_CUTS[2] + .5) {
-    const k = ss(seg(t, CUE.mozart - .6, CUE.mozart - .2)) * (1 - ss(seg(t, 47.6, 48.0)));
-    txt('mz.k', 'FOUR CONCERTOS, 1783–91', 112, 770, F.small, PAL.grey, { alpha: k, ls: 2 });
-    txt('mz.v', 'Mozart', 112, 810, F.name, PAL.ink, { alpha: k });
-  }
   // shot 4: rotors
-  if (t >= 48.9 && t < 52.8) { const b = DB.at(DB.L * .6); label('vh', t, 49.0, 52.4, DB.world(b.x, .01, b.z), [720, 190], 'Valve horn', 'Heinrich Stölzel, 1814', PAL.trans); }
   if (t >= 54.2 && t < 58.7) label('rot', t, 54.3, 58.3, new THREE.Vector3(ROT2.x, ROT2.y + .02, ROT2.z), [1010, 180], 'Rotor', 'a quarter turn opens its loop', rotorOn(2, t) > .5 ? PAL.accent : PAL.ctrl, { align: 'right' });
   rotorRows(t);
-  // shot 5: the double horn
-  if (t >= 64.9 && t < 70.0) { const b = DB.at(DB.L * .6); label('dbl', t, 65.0, 69.6, DB.world(b.x, .01, b.z), [560, 210], 'Double horn in F and B♭', 'Edmund Gumpert and Fritz Kruspe, Erfurt, 1897', PAL.trans); }
-  if (t >= CUE.thumbTag - .3 && t < 70.7) label('thumb', t, CUE.thumbTag - .2, 70.3, new THREE.Vector3(ROTT.x, ROTT.y + .02, ROTT.z), [600, 800], 'Thumb valve', 'sends the air through the F coil, or past it', st.thumb > .5 ? PAL.accent : PAL.ctrl);
-  if (t >= CUE.tubeTag && t < CUE.end + .4) {
-    const pB = st.thumb > .5, ky = pB ? 'B' : 'F', t0s = [CUE.tubeTag, CUE.press, CUE.release, CUE.press2];
-    let t0 = CUE.tubeTag; for (const q of t0s) if (t >= q) t0 = q;
+  // shot 5: the double horn (its name was engraved on plate V); the thumb valve; the tube in play
+  if (t >= 69.9 && t < 75.1) label('thumb', t, 70.0, 74.6, new THREE.Vector3(ROTT.x, ROTT.y + .02, ROTT.z), [600, 800], 'Thumb valve', 'sends the air through the F coil, or past it', st.thumb > .5 ? PAL.accent : PAL.ctrl);
+  const TUBE0 = 69.95;
+  if (t >= TUBE0 && t < CUE.end + .4) {
+    const pB = st.thumb > .5, ky = pB ? 'B' : 'F', t0s = [TUBE0, CUE.press, CUE.release, CUE.press2];
+    let t0 = TUBE0; for (const q of t0s) if (t >= q) t0 = q;
     const k = ss(seg(t, t0 + .02, t0 + .3)) * (1 - ss(seg(t, CUE.end, CUE.end + .4)));
-    txt('tube.k', 'TUBE IN PLAY', 112, 836, F.small, PAL.grey, { alpha: (1 - ss(seg(t, CUE.end, CUE.end + .4))) * ss(seg(t, CUE.tubeTag, CUE.tubeTag + .35)), ls: 2 });
+    txt('tube.k', 'TUBE IN PLAY', 112, 836, F.small, PAL.grey, { alpha: (1 - ss(seg(t, CUE.end, CUE.end + .4))) * ss(seg(t, TUBE0, TUBE0 + .35)), ls: 2 });
     txt('tube.v' + ky, pB ? '2.77 m' : '3.70 m', 112, 876, F.val, PAL.ink, { alpha: k });
     txt('tube.s' + ky, pB ? 'horn in B♭' : 'horn in F', 112, 904, F.line, PAL.mid, { alpha: k });
   }
@@ -571,12 +599,279 @@ function overlay(t, st) {
   subs(t);
 }
 
+// ───────────────────────── engraved words and figures (TREATMENT.md §0) ─────────────────────────
+// roman capitals cut glyph by glyph, italics, script written left to right; reported once half cut
+function etxt(id, str, x, y, t, t0, { size = 20, italic = false, align = 'left', track = .1, weight = 500, dur = null, script = false, pass = false } = {}) {
+  if (t < t0 || !str) return 0;
+  const d = dur ?? (script ? Math.max(.4, str.length * .045) : Math.max(.25, str.length * .03)), p = clamp((t - t0) / d);
+  let w;
+  if (script) {
+    writeScript(g, str, x, y, { size, p, align });
+    g.save(); g.font = `${size}px "Pinyon Script"`; w = g.measureText(str).width; g.restore();
+  } else {
+    engraveText(g, str, x, y, { size, italic, align, track, weight, p });
+    w = eMeasure(g, str, { size, italic, weight, track }).tw;
+  }
+  const x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  if (p >= .5) TX.push({ id, text: str, x0, y0: y - size * .75, x1: x0 + w, y1: y + size * .25, pass });
+  return w;
+}
+// subtitles on a deckled paper slip, bottom centre, in script, at most two lines
+const SLIP = 46;
+function wrap2(str, font, maxW) {
+  g.save(); g.font = font; const W0 = g.measureText(str).width;
+  if (W0 <= maxW) { g.restore(); return [str]; }
+  const words = str.split(' '); let best = null;
+  for (let k = 1; k < words.length; k++) { const a = words.slice(0, k).join(' '), b = words.slice(k).join(' '), w = Math.max(g.measureText(a).width, g.measureText(b).width); if (!best || w < best.w) best = { w, l: [a, b] }; }
+  g.restore(); return best.l;
+}
+function subsEngraving(t) {
+  if (NOSUBS || HIDE_SUBS) return;
+  for (const s of SUBS) if (t >= s.t0 && t < s.t1) {
+    const font = `${SLIP}px "Pinyon Script"`, lines = wrap2(s.text, font, 1250);
+    g.save(); g.font = font; const w = Math.max(...lines.map(l => g.measureText(l).width)); g.restore();
+    const hh = lines.length * SLIP * 1.05 + 30, cy = 1000 - (lines.length - 1) * SLIP * .5, x0 = 960 - w / 2 - 50, y0 = cy - hh / 2 - 8;
+    g.save(); g.shadowColor = 'rgba(60,40,20,.28)'; g.shadowBlur = 10; g.shadowOffsetY = 3;
+    g.fillStyle = '#f3ecda'; g.beginPath(); let first = true;
+    for (let x = x0; x <= x0 + w + 100; x += 9) { const y = y0 + Math.sin(x * .37 + s.t0) * 1.6; first ? g.moveTo(x, y) : g.lineTo(x, y); first = false; }
+    for (let x = x0 + w + 100; x >= x0; x -= 9) g.lineTo(x, y0 + hh + Math.sin(x * .29 + 3 * s.t0) * 1.6);
+    g.closePath(); g.fill(); g.restore();
+    lines.forEach((l, i) => { writeScript(g, l, 960, cy + 12 + (i - (lines.length - 1) / 2) * SLIP * 1.05, { size: SLIP }); });
+    TX.push({ id: 'sub.' + s.id, text: s.text, x0: x0 + 50, y0: y0 + 10, x1: x0 + 50 + w, y1: y0 + hh - 10, pass: true });
+  }
+}
+const elead = (a, b, p = 1) => eLeader(g, a, b, { p, w: 1 });
+// a cartouche: the plate cut back to clean paper inside a double rule, for words over a busy view
+function cartouche(x0, y0, x1, y1, p = 1) {
+  if (p <= 0) return;
+  g.save(); g.globalAlpha = p;
+  g.drawImage(PL.cleanSheet(), x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+  g.strokeStyle = EPAL.ink; g.lineWidth = 1.8; g.strokeRect(x0, y0, x1 - x0, y1 - y0);
+  g.lineWidth = .7; g.strokeRect(x0 + 6, y0 + 6, x1 - x0 - 12, y1 - y0 - 12);
+  g.restore();
+}
+// words printed on the sheet itself (plates III and V): they arrive with it, so they are reported where the sheet is
+function printedTX(key, off = 0) { for (const b of PL.PRINTED[key] || []) if (b.x0 + off < W - 40) TX.push({ ...b, x0: b.x0 + off, x1: b.x1 + off }); }
+// plate I: an engraved arrow out of the bell, the way the bell points
+function bellArrowEng(t) {
+  if (t < CUE.back) return;
+  const k = eo(seg(t, CUE.back, CUE.back + .6));
+  const a = HU.at(HU.L - .02), d = HU.at(HU.L - .2);
+  const P = scrV(HU.world(a.x, a.y, a.z)), Q = scrV(HU.world(d.x, d.y, d.z));
+  const ux = P[0] - Q[0], uy = P[1] - Q[1], l = Math.hypot(ux, uy) || 1, L = 150 * k, A = [P[0] + ux / l * 40, P[1] + uy / l * 40];
+  const Bp = [A[0] + ux / l * L, A[1] + uy / l * L];
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  const ang = Math.atan2(uy, ux), Lh = 26;
+  const head = () => { g.beginPath(); g.moveTo(Bp[0] + ux / l * 10, Bp[1] + uy / l * 10);
+    g.lineTo(Bp[0] - Lh * Math.cos(ang - .34), Bp[1] - Lh * Math.sin(ang - .34)); g.lineTo(Bp[0] - Lh * .55 * Math.cos(ang), Bp[1] - Lh * .55 * Math.sin(ang));
+    g.lineTo(Bp[0] - Lh * Math.cos(ang + .34), Bp[1] - Lh * Math.sin(ang + .34)); g.closePath(); };
+  // a paper halo first, so the arrow reads over the forest's hatching
+  g.strokeStyle = EPAL.paper; g.globalAlpha = .92; g.lineWidth = 16; g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(Bp[0], Bp[1]); g.stroke();
+  if (k > .95) { head(); g.lineWidth = 12; g.stroke(); g.fillStyle = EPAL.paper; g.fill(); }
+  g.globalAlpha = 1; g.strokeStyle = EPAL.ink;
+  for (const o of [-2.6, 2.6]) { g.lineWidth = 1.5; g.beginPath(); g.moveTo(A[0] - uy / l * o, A[1] + ux / l * o); g.lineTo(Bp[0] - uy / l * o * .4, Bp[1] + ux / l * o * .4); g.stroke(); }
+  if (k > .95) { g.fillStyle = EPAL.ink; head(); g.fill(); }
+  g.restore();
+}
+// plate II, fig. 2: the octave spiral cut with the burin; rungs as engraved rings, the one sounding filled; when the hand
+// closes, it slides down the spiral into the gap below and its open place stays as a dotted ring
+const SPE = { t0: 29.7, d: 1.4 };
+function spiralEng(t) {
+  const draw = ss(seg(t, SPE.t0, SPE.t0 + SPE.d)); if (draw <= 0) return;
+  const mEnd = SP.m0 + (SP.m1 - SP.m0) * draw;
+  g.save(); g.strokeStyle = EPAL.ink; g.fillStyle = EPAL.ink; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.lineWidth = 1.15; g.beginPath();
+  for (let m = SP.m0, i = 0; m <= mEnd + 1e-6; m += .1, i++) { const p = spP(m); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }
+  g.stroke();
+  for (let m = Math.ceil(SP.m0); m <= mEnd; m++) {
+    const r = spR(m), an = spA(m), isF = ((m % 12) + 12) % 12 === 5, l = isF ? 8 : 3.5, s = Math.sin(an), c = Math.cos(an);
+    g.lineWidth = isF ? 1.5 : .8; g.beginPath(); g.moveTo(SP.cx + (r - l) * s, SP.cy - (r - l) * c); g.lineTo(SP.cx + (r + l) * s, SP.cy - (r + l) * c); g.stroke();
+  }
+  g.restore();
+  for (let m = Math.ceil(SP.m0); m <= mEnd; m++) if (((m % 12) + 12) % 12 === 5) etxt('se.f' + m, NOTE(m), SP.cx - 14, SP.cy - spR(m) + 5, t, SPE.t0 + (m - SP.m0) / (SP.m1 - SP.m0) * SPE.d, { size: 16, italic: true, align: 'right', dur: .1, pass: true });
+  if (draw < .999) return;
+  const L = ladderAt(t), o = noteAt(t), a = ss(seg(t, SPE.t0 + SPE.d, SPE.t0 + SPE.d + .5));
+  g.save(); g.globalAlpha = a; g.strokeStyle = EPAL.ink; g.fillStyle = EPAL.ink;
+  for (let n = 1; n <= 17; n++) {
+    const m = L.base + 12 * Math.log2(n); if (m > SP.m1 + .3) break;
+    const isCur = o && o.ins === 'NH' && o.rung === n;
+    let mm = m, fl = 0;
+    if (isCur) {
+      fl = ss(seg(t, o.t, o.t + .05)) * (1 - ss(seg(t, o.t + o.d - .05, o.t + o.d + .1)));
+      if (o.how === 'bend') mm = m + bendAt(t); else if (o.how === 'hand') mm = m + (o.m - m) * ss(seg(t, o.t - .1, o.t));
+    }
+    const p = spP(m);
+    if (Math.abs(mm - m) > .05) { g.save(); g.setLineDash([2, 3]); g.lineWidth = 1; g.beginPath(); g.arc(p[0], p[1], 7, 0, 7); g.stroke(); g.restore(); }
+    else { g.lineWidth = 1.3; g.beginPath(); g.arc(p[0], p[1], 6, 0, 7); g.stroke(); }
+    if (isCur && fl > .05) { const q = spP(mm); g.beginPath(); g.arc(q[0], q[1], 6 + 2.5 * fl, 0, 7); g.fill(); g.lineWidth = 1; g.beginPath(); g.arc(q[0], q[1], 11 + 2 * fl, 0, 7); g.stroke(); }
+    else { g.beginPath(); g.arc(p[0], p[1], 2.2, 0, 7); g.fill(); }
+  }
+  g.restore();
+  if (o && o.ins === 'NH' && ss(seg(t, o.t, o.t + .05)) > .5) {
+    const m0 = L.base + 12 * Math.log2(o.rung), mm = o.how === 'bend' ? m0 + bendAt(t) : o.m, q = spP(mm);
+    etxt('se.note', NOTE(mm), q[0] + 18, q[1] - 12, t, o.t, { size: 20, italic: true, dur: .01, pass: true });
+  }
+  etxt('se.h', 'Fig. 2 · the ladder of a horn in F', SP.cx - 300, SP.cy - spR(SP.m1) - 40, t, SPE.t0 + SPE.d, { size: 24, italic: true });
+}
+// plate IV: the patent's reference letters at the three rotors
+const ROTL = [[1, 'a', [-150, -200]], [2, 'b', [-40, -250]], [3, 'c', [80, -210]]];
+function overlayEngraving(t, st, S) {
+  if (S.id === 'A') {
+    // title, top right; the bell's note, top left; the tube's length, bottom left (cartouches: the forest is busy)
+    cartouche(1190, 78, 1810, 214, ss(seg(t, .9, 1.2)));
+    etxt('a.t', 'I · THE HUNTING HORN', 1500, 128, t, 1.1, { size: 32, align: 'center', track: .18 });
+    etxt('a.s', 'trompe de chasse, France, 1720s', 1500, 184, t, 1.8, { size: 40, align: 'center', script: true });
+    if (t >= CUE.len - .2) {
+      cartouche(100, 672, 640, 900, ss(seg(t, CUE.len - .2, CUE.len)));
+      const X = 136, w = etxt('a.n', '4.5', X, 800, t, CUE.len, { size: 110, weight: 600, track: 0, dur: .3 });
+      etxt('a.u', 'm', X + w + 12, 800, t, CUE.len + .3, { size: 64, italic: true, dur: .1 });
+      etxt('a.l', 'of tube, coiled to sit over a shoulder', X + 4, 850, t, CUE.len + .4, { size: 25, italic: true });
+    }
+    bellArrowEng(t);
+    if (t >= CUE.back - .1) {
+      cartouche(100, 78, 560, 214, ss(seg(t, CUE.back - .1, CUE.back + .1)));
+      etxt('a.b', 'THE BELL', 330, 128, t, CUE.back, { size: 24, align: 'center', track: .2 });
+      etxt('a.b2', 'points back, past the rider', 330, 180, t, CUE.back + .1, { size: 27, align: 'center', italic: true, dur: .7 });
+    }
+  }
+  if (S.id === 'C1') {
+    etxt('c1.t', 'II · THE HAND IN THE BELL', 112, 128, t, 29.4, { size: 32, track: .18 });
+    etxt('c1.s', 'Dresden, c. 1750', 116, 184, t, 30.1, { size: 42, script: true });
+    etxt('c1.d', 'a natural horn in F · 3.7 m of tube', 116, 226, t, 30.8, { size: 24, italic: true });
+    spiralEng(t);
+    if (t >= 33.8) {
+      const a = scrV(HN.h.localToWorld(new THREE.Vector3(.06, .02, 0)));
+      elead(a, [600, 846], ss(seg(t, 33.8, 34.2)));
+      etxt('c1.h', 'THE HAND', 620, 852, t, 34.1, { size: 22, track: .2 });
+      etxt('c1.h2', 'it shapes the bell’s throat', 620, 890, t, 34.35, { size: 26, italic: true });
+    }
+    const RX = SP.cx - 300, RY = SP.cy + spR(SP.m1) + 64;
+    etxt('c1.r', 'HAND CLOSED', RX, RY, t, CUE.bend[0] - .1, { size: 20, track: .2 });
+    etxt('c1.r2', 'F4 bends to E4', RX, RY + 40, t, CUE.bend[0] + .15, { size: 32, italic: true });
+    etxt('c1.v', 'the notes between came out veiled', RX, RY + 86, t, 39.3, { size: 34, script: true });
+  }
+  if (S.id === 'C2') printedTX('mozart', STATE.sheetOff || 0);
+  if (S.id === 'C3') {
+    etxt('c3.t', 'IV · VALVES ON THE HORN', 1420, 150, t, 48.6, { size: 32, align: 'center', track: .18 });
+    etxt('c3.s', 'Heinrich Stölzel, 1814', 1420, 206, t, 49.1, { size: 42, align: 'center', script: true });
+    etxt('c3.l', 'a, b, c · rotary valves', 1420, 256, t, 49.8, { size: 26, align: 'center', italic: true, dur: .5 });
+    ROTL.forEach(([id, L, [dx, dy]], i) => {
+      const t0 = 50.3 + i * .25; if (t < t0) return;
+      const P = scrV(rotW(id)), Q = [P[0] + dx, P[1] + dy];
+      elead(P, Q, ss(seg(t, t0, t0 + .3)));
+      etxt('c3.' + L, L, Q[0], Q[1] - 10, t, t0 + .25, { size: 30, italic: true, align: 'center', dur: .1 });
+    });
+    etxt('c3.f', 'Fig. 1.', 150, 960, t, 50.0, { size: 26, italic: true, dur: .2 });
+  }
+  if (S.id === 'E') {
+    printedTX('cat', STATE.sheetOff || 0);
+    etxt('e.t', 'V · TWO HORNS IN ONE', 1440, 312, t, 65.75, { size: 32, align: 'center', track: .18 });
+    etxt('e.s', 'Gumpert and Kruspe, 1897', 1440, 368, t, 66.2, { size: 42, align: 'center', script: true, dur: .8 });
+  }
+  subsEngraving(t);
+}
+
+// ───────────────────────── scenes: a period style per era (TREATMENT.md §0) ─────────────────────────
+// mode: 0 colour-coded (today, the practice room), 1 engraving
+const SEC = [
+  { id: 'A', t0: 0, t1: 11.2, mode: 1, plate: 'hunt' },
+  { id: 'B', t0: 11.2, t1: 28.8, mode: 0 },
+  { id: 'C1', t0: 28.8, t1: 44.8, mode: 1, plate: 'treatise' },
+  { id: 'C2', t0: 44.8, t1: 48.0, mode: 1, plate: 'mozart' },
+  { id: 'C3', t0: 48.0, t1: 53.8, mode: 1, plate: 'patent' },
+  { id: 'D', t0: 53.8, t1: 65.25, mode: 0 },
+  { id: 'E', t0: 65.25, t1: 69.8, mode: 1, plate: 'catalogue' },
+  { id: 'F', t0: 69.8, t1: 999, mode: 0 },
+];
+const secAt = t => SEC.find(x => t >= x.t0 && t < x.t1) || SEC[SEC.length - 1];
+const PEELS = [[11.2, 12.1], [53.8, 54.7], [69.8, 70.7]];       // an engraving lifts off the present day
+const LD0 = SHARED.Ld.value.clone();
+const [CA, ca] = PL.canvas(), [CS, cs] = PL.canvas();
+const reset2d = g => { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; };
+const HORNS = [HU, NH, DB];
+const meshesOf = ins => ins.group.getObjectsByProperty('type', 'Mesh').filter(m => m.material.uniforms && m.material.uniforms.front);
+// the room and the shadows only today; in the prints no dye, no wash: the engraver's lines alone
+function periodState(S, t) {
+  RM.root.visible = S.mode === 0;
+  for (const [k, a, b] of SET_SPANS) SETS[k].visible = t >= a && t < b;
+  for (const ins of HORNS) ins.ribMesh.visible = S.mode === 0 && ins.group.visible;
+  if (S.mode) FACEG.visible = false;
+  if (S.mode === 1) for (const ins of HORNS) for (const m of meshesOf(ins)) { m.material.uniforms.front.value = -1e3; m.material.uniforms.back.value = 0; }
+}
+// the plates behind the models
+const huntPan = () => clamp((16 - (STATE.cam ? STATE.cam.az : 16)) / 12) * (PL.HUNT.w - W) * .75;
+function drawBackdrop(S, t) {
+  reset2d(ca);
+  if (S.plate === 'hunt') PL.drawHunt(ca, t, huntPan());
+  if (S.plate === 'treatise') PL.drawTreatise(ca);
+  if (S.plate === 'mozart') PL.drawMozart(ca);
+  if (S.plate === 'patent') PL.drawPatent(ca);
+  if (S.plate === 'catalogue') PL.drawCatalogue(ca);
+}
+// each later plate is a new sheet laid on the bed: it slides in from the right over a frozen frame of what came before
+const LAY = .55;
+function layNewSheet(S, t, under) {
+  if (!under) return 0;
+  const k = eio(clamp((t - S.t0) / LAY)), x = W * (1 - k);
+  reset2d(cs); cs.clearRect(0, 0, W, H); cs.drawImage(CA, 0, 0);
+  reset2d(ca); ca.drawImage(under, 0, 0);
+  ca.save(); ca.shadowColor = 'rgba(40,28,16,.35)'; ca.shadowBlur = 24; ca.shadowOffsetX = -6; ca.drawImage(CS, x, 0); ca.restore();
+  return x;
+}
+// the model is printed inside the plate's hairline border
+function plateClip(off = 0) { const [x0, y0, x1, y1] = PL.SHEET.border; return [x0 + 9 + off, y0 + 9, x1 - 9 + off, y1 - 9]; }
+function renderPeriod(S, t, under = null) {
+  STATE.sheetOff = 0;
+  if (!S.mode) { SHARED.pMode.value = 0; SHARED.Ld.value.copy(LD0); post.render(); return; }
+  drawBackdrop(S, t);
+  const off = layNewSheet(S, t, under);
+  STATE.sheetOff = off;
+  // the engraver lights every plate from the picture's upper left, wherever the camera stands
+  SHARED.Ld.value.set(-.55, .62, .56).normalize().applyQuaternion(camera.quaternion);
+  const pxm = pxPerM(camera, new THREE.Vector3(STATE.cam.x, STATE.cam.y, STATE.cam.z));
+  setPeriod(1, { sp: 4.2, pxm, rev: [9, 9, 9] });
+  post.render({
+    mode: 1, A: CA, B: CA, P: PL.paperCanvas(), Lw: SHARED.Ld.value, seed: 3 + SEC.indexOf(S), inkSeed: 5,
+    halo: 8, wOut: 2.0, reg: [3, 2], mOff: [off, 0], clip: plateClip(off), ink: EPAL.ink, paper: EPAL.paper, wash: '#8fa9b8',
+  });
+}
+// a frozen frame of another moment, with its words (not its subtitle): a sheet that peels off, the day a new sheet covers
+const SNAP = {};
+function snapshotFull(key, tF) {
+  if (SNAP[key]) return SNAP[key];
+  const S = secAt(tF), st = sceneAt(tF); camAt(tF); periodState(S, tF); renderPeriod(S, tF);
+  HIDE_SUBS = true; overlay(tF, st, S); HIDE_SUBS = false;
+  const [c, cg] = PL.canvas(); cg.drawImage(renderer.domElement, 0, 0, W, H); cg.drawImage(g.canvas, 0, 0, W, H);
+  return SNAP[key] = c;
+}
+// the print peels off the bed, upward from its lower edge, onto the present day
+function peel(t, snap, [p0, p1]) {
+  const k = eio(seg(t, p0, p1)), yF = H * (1 - k * 1.25), fh = Math.min(220, 60 + 400 * k);
+  g.save(); g.beginPath(); g.rect(0, 0, W, Math.max(0, yF - fh)); g.clip(); g.drawImage(snap, 0, 0); g.restore();
+  if (yF > -fh) {
+    const y0 = Math.max(0, yF - fh), y1 = Math.max(0, yF);
+    g.save(); g.shadowColor = 'rgba(20,14,8,.45)'; g.shadowBlur = 30; g.shadowOffsetY = 18;
+    const gr = g.createLinearGradient(0, y0, 0, y1 + 1); gr.addColorStop(0, '#d9cfb9'); gr.addColorStop(.7, '#efe8d8'); gr.addColorStop(1, '#b9ad94');
+    g.fillStyle = gr; g.fillRect(0, y0, W, y1 - y0 + 1); g.restore();
+  }
+}
+function overlay(t, st, S, { snapA = null, pl = null } = {}) {
+  g.clearRect(0, 0, W, H); TX = [];
+  if (S.mode === 0) overlayCC(t, st); else overlayEngraving(t, st, S);
+  if (snapA) peel(t, snapA, pl);
+}
+
 // ───────────────────────── render ─────────────────────────
 function renderAt(t) {
+  const S = secAt(t);
+  const pl = PEELS.find(([a, b]) => t >= a && t < b);
+  const snapA = pl ? snapshotFull('peel.' + pl[0], pl[0] - .001) : null;
+  const under = S.mode === 1 && S.t0 > 0 && t - S.t0 < LAY ? snapshotFull('lay.' + S.id, S.t0 - .001) : null;
   const st = sceneAt(t);
   camAt(t);
-  post.render();
-  overlay(t, st);
+  periodState(S, t);
+  renderPeriod(S, t, under);
+  overlay(t, st, S, { snapA, pl });
 }
 
 const durs = await fetch('voice/dur.json').then(r => r.json());
@@ -594,12 +889,16 @@ window.TEXTS = t => { renderAt(t); return TX; };
 {
   const ev = [];
   const at = (t, type, o = {}) => ev.push({ t: +t.toFixed(4), type, ...o });
-  // the hunting horn
-  at(CUE.draw[0], 'draw', { d: CUE.draw[1] - CUE.draw[0], long: 1 });
-  at(CUE.dyeE, 'dye', { sys: 'energy' }); at(CUE.dyeT[0], 'dye', { sys: 'trans' });
-  at(CUE.len, 'tick'); at(CUE.back, 'draw', { d: .5 });
+  // engraved words: the burin cuts capitals and figures; script is written
+  const bur = (t0, str, script = false, dur = null) => at(t0, 'burin', { d: dur ?? (script ? Math.max(.4, str.length * .045) : Math.max(.25, str.length * .03)), script: script ? 1 : 0 });
+  // plate I engraves itself: the horn first, then the forest and the rider; its words
+  at(CUE.draw[0], 'burin', { d: CUE.draw[1] - CUE.draw[0], long: 1 }); at(3.0, 'burin', { d: 2.6, long: 1 });
+  bur(1.1, 'I · THE HUNTING HORN'); bur(1.8, 'trompe de chasse, France, 1720s', true);
+  bur(CUE.len, '4.5', false, .3); bur(CUE.len + .4, 'of tube, coiled to sit over a shoulder');
+  bur(CUE.back, 'THE BELL'); bur(CUE.back + .1, 'points back', false, .7);
+  // the print peels off the present day
+  at(PEELS[0][0], 'peel', { d: PEELS[0][1] - PEELS[0][0] });
   // the ladder
-  at(CAM_CUTS[0], 'cut');
   at(CUE.lipsIn[0], 'slidein'); at(CUE.lipsIn[1], 'press');
   at(CUE.buzz, 'buzz', { t1: 15.4, f: [[CUE.buzz, BUZZN * HUNT.f1]] });
   at(CUE.ring, 'air', { d: 1.1, soft: 1 });
@@ -609,16 +908,21 @@ window.TEXTS = t => { renderAt(t); return TX; };
     if (o.ins === 'HU') at(o.t, 'note', { inst: o.rip ? 'horn_stac' : 'horn', p: +o.m.toFixed(2), d: o.d, v: o.rip ? .3 : o.call ? .78 : .82, g: o.rip ? .42 : o.call ? 1 : 1.5, rip: o.rip ? 1 : 0 });
   }
   at(CUE.lipsOut[0], 'lift', { soft: 1 });
-  // the hand horn
-  at(CAM_CUTS[1], 'cut');
+  // the hand horn: a new sheet over the day; its words, the spiral engraved
+  for (const S of SEC) if (S.mode === 1 && S.t0 > 0) at(S.t0, 'sheet', { d: LAY });
+  bur(29.4, 'II · THE HAND IN THE BELL'); bur(30.1, 'Dresden, c. 1750', true); bur(30.8, 'a natural horn in F · 3.7 m of tube');
+  at(SPE.t0, 'burin', { d: SPE.d, long: 1 }); bur(SPE.t0 + SPE.d, 'Fig. 2 · the ladder of a horn in F');
+  bur(34.1, 'THE HAND'); bur(34.35, 'it shapes the bell’s throat'); bur(CUE.bend[0] - .1, 'HAND CLOSED'); bur(CUE.bend[0] + .15, 'F4 bends to E4');
+  bur(39.3, 'the notes between came out veiled', true);
   at(CUE.natLand[0], 'descend'); at(CUE.natLand[1], 'land', { big: 1 });
   at(CUE.handIn[0], 'handin', { d: CUE.handIn[1] - CUE.handIn[0] });
   at(CUE.bendNote[0] - .8, 'silence', { t1: CUE.bendNote[0] });
   at(CUE.bendNote[0], 'bend', { inst: 'horn', p: 65, d: CUE.bendNote[1] - CUE.bendNote[0], b0: CUE.bend[0] - CUE.bendNote[0], b1: CUE.bend[1] - CUE.bendNote[0], semi: -1, open: CUE.bendNote[1] - CUE.bendNote[0] - .1 });
   for (const o of CUE.phrase) at(o.t, 'note', { inst: 'horn', p: o.m, d: o.d, v: .74, veiled: o.how === 'hand' ? (o.m === 64 ? 1 : .6) : 0 });
-  at(CUE.mozart, 'tick');
-  // the rotors
-  at(CAM_CUTS[2], 'cut');
+  // the rotors: plate IV, a patent drawing; then the day again
+  bur(48.6, 'IV · VALVES ON THE HORN'); bur(49.1, 'Heinrich Stölzel, 1814', true); bur(49.8, 'a, b, c · rotary', false, .5);
+  ROTL.forEach((r, i) => at(50.55 + i * .25, 'burin', { d: .25 })); bur(50.0, 'Fig. 1.', false, .2);
+  at(PEELS[1][0], 'peel', { d: PEELS[1][1] - PEELS[1][0] });
   at(CUE.dhLand[0], 'descend'); at(CUE.dhLand[1], 'land', { big: 1 });
   at(CUE.openNote[0], 'note', { inst: 'horn', p: 65, d: CUE.openNote[1] - CUE.openNote[0], v: .7 });
   at(CUE.silence[0], 'silence', { t1: CUE.silence[1] });
@@ -630,7 +934,8 @@ window.TEXTS = t => { renderAt(t); return TX; };
   // the double horn
   at(CAM_CUTS[3], 'cut');
   at(CUE.thumbIn[0], 'descend', { soft: 1 }); at(CUE.thumbIn[1], 'land');
-  at(CUE.thumbTag, 'tick', { soft: 1 }); at(CUE.tubeTag, 'tick', { soft: 1 });
+  bur(65.75, 'V · TWO HORNS IN ONE'); bur(66.2, 'Gumpert and Kruspe, 1897', true, .8);
+  at(PEELS[2][0], 'peel', { d: PEELS[2][1] - PEELS[2][0] }); at(69.95, 'tick', { soft: 1 }); at(70.0, 'draw', { d: .35 });
   for (const [p, r] of PRESSES) { at(p, 'thumb'); at(p + .1, 'run', { up: 1 }); if (r < CUE.end) { at(r, 'thumb', { up: 1 }); at(r + .05, 'run', { down: 1 }); } }
   CUE.f5.forEach(o => { at(o.t, 'note', { inst: 'horn', p: 77, d: 1.2, v: .45, g: .45 }); at(o.t, 'draw', { d: .4 }); });
   // ending
@@ -644,5 +949,6 @@ window.TEXTS = t => { renderAt(t); return TX; };
   window.EV = ev;
 }
 await document.fonts.load('600 30px Inter'); await document.fonts.load('500 19px "Plex Mono"');
+for (const f of ['500 32px "Bodoni Moda"', 'italic 500 22px "Bodoni Moda"', '600 44px "Bodoni Moda"', '40px "Pinyon Script"']) await document.fonts.load(f);
 await document.fonts.ready;
 window.READY = true;

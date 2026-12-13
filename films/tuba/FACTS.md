@@ -40,3 +40,23 @@ Every claim the film makes in narration or on screen, where it comes from, and w
 - **Today's tuba.** Tubas come in B♭, C, E♭ and F, with three to six valves. The film's modern tuba is a four-valve B♭ tuba.
 - **The lips** are shown slowed ×1/100 (stated on screen), buzzing at the serpent's lowest rung, C2 (65.4 Hz).
 - **Not in the film:** the cimbasso, the helicon and the sousaphone, the euphonium, the tuba's place in the symphony orchestra after Wagner, and its first concerto (Vaughan Williams, 1954).
+
+## Scenes (period plates)
+
+The history is drawn in a print style of its own era and the present day stays colour-coded (TREATMENT.md §0). The plates are invented illustrations in the manner of their periods, not copies of real prints; what they assert:
+
+| On screen | Source |
+|---|---|
+| Plate I: *The Serpent, Auxerre, Late 1500s*, a woodcut: the serpent in a Gothic church, a chant book on the lectern | The Auxerre story and its date as above (Wikipedia, *Serpent (instrument)*; the Serpent Website). The church is a generic Gothic interior (pointed arcades, a lancet window), not Auxerre Cathedral; the square notes in the book stand for plainchant, not a particular chant. The woodcut's one colour plate (umber) is the serpent's wood and leather |
+| *2.2 m · Six Finger Holes* (the woodcut's tablet) | as above (the serpent's length and holes) |
+| Plate II: *The Ophicleide, Halary, Paris, 1821*, *Brevet d'invention* | Halary's patent, granted 1821, as above (Wikipedia, *Ophicleide*; *Jean Hilaire Asté*). French patents of the time were *brevets d'invention*, under the law of 7 January 1791 (INPI, key dates, https://www.inpi.fr/sites/default/files/2_inpi_dp2017_datescles_1.pdf). The sheet is a new drawing, not the patent's own |
+| Plate II, Fig. 2: *a key lifted off a wide hole* | The principle of an ophicleide key (a padded cup on a lever closing a wide tone hole), as above (Adler-McKean, ophicleide); drawn by the film, not from the patent |
+| *Keys · over wide holes* | as above |
+| Plate III: *Symphonie fantastique, Berlioz, Paris, 1830*; *Finale · Songe d'une nuit du sabbat*; *Ophicléide*; *Dies irae* | The fifth movement is *Songe d'une nuit du sabbat*, where the ophicleides and bassoons state the Dies irae (Wikipedia, *Symphonie fantastique*, https://en.wikipedia.org/wiki/Symphonie_fantastique; Britannica and Berlin Philharmonic, as above) |
+| The staff: F E F D E C D D in the bass clef, under it *Di-es i-rae, di-es il-la* | The first line of the Dies irae sequence, *Dies irae, dies illa*, at the chant's usual written pitch (mode 1, final D: fa mi fa re mi do re re), one note to each syllable (Wikipedia, *Dies irae*, https://en.wikipedia.org/wiki/Dies_irae; the Gregorian chant edition at CPDL, https://www.cpdl.org/wiki/index.php/Dies_Irae_(Gregorian_chant)). The page is a new drawing in whole notes, not Berlioz's score: his orchestra plays the chant at another pitch and in other note values |
+| Plate IV: *The Bass Tuba in F, Wieprecht and Moritz, Berlin, 1835*; *Patent · 12 September 1835* | Prussian patent of 12 September 1835, as above (Wikipedia, *Tuba*; *Johann Gottfried Moritz*; Britannica, *Wilhelm Wieprecht*). The sheet is a new drawing, not the patent's own |
+| Plate IV, Fig. 2: *a valve pressed: the air takes its loop* | The principle of a piston valve: pressed, its ports turn the air through an extra loop of tube (Wikipedia, *Brass instrument valve*, as above). The figure draws a short, wide piston as on Berlin valves (VSL, as above), simplified |
+| *Five valves · each adds a loop of tube* | as above (the patent's five valves; standard valve acoustics) |
+| Today: a band room (a stacking chair, a tuba stand) | generic present-day band-room furniture, drawn in the neutral, no brand |
+| The player's face at the mouthpiece | modelled after reference illustrations the commissioner supplied; not a portrait of anyone. On a tuba the wide rim covers most of the lips, so the lips (energy) are hidden inside the mouthpiece and the label points to the seal |
+| The music of each era: low pizzicato strings and a frame drum over a drone for the woodcut; harpsichord and a string quartet for the engraved plates | The film's choice of colour for each print era. By the 1820s and 1830s the piano had replaced the harpsichord; the harpsichord stands for the engraving's look, not for the music of 1821–1835 |

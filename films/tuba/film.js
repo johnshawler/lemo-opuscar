@@ -5,16 +5,25 @@
 // tube with valves instead. Today's tuba, 5.5 m with a wide bore, sounds its lowest rung, the pedal; between the pedal and the
 // next rung lies an octave, read as a staircase of tube lengths: three valves fill six of its steps, the fourth the rest.
 // The serpent, the ophicleide and the tuba end to one scale.
+// Scenes (TREATMENT.md §0): the history is printed in the style of its own era, the models redrawn as prints (woodcut for
+// the late 1500s, copperplate engraving for 1821–1835); how it works is shown today, colour-coded, in a school band room,
+// with the player's face at the serpent's mouthpiece.
 import * as THREE from 'three';
 import { makePost } from './post.js';
-import { makeMat } from './mat.js';
+import { makeMat, SHARED } from './mat.js';
 import { ellipsoid } from './geo.js';
 import { PAL, serpent, ophicleide, tubaB, tubaF, holeS, keyS, SERP, OPH, TUBA, TUBF } from './tubaset.js';
 import { FULL, VO, CUE, SLOW, CAM_CUTS, ROWS } from './timeline.js';
+import { setPeriod, pxPerM } from './period.js';
+import * as PL from './plates.js';
+import { engraveText, writeScript, roundelFrame, leader as eLeader, measure as eMeasure, PAL as EPAL } from './eng/plate.js';
+import { makeFace } from './face.js';
+import { makeBandRoom } from './bandroom.js';
 
 THREE.ColorManagement.enabled = false;
 const QS = new URLSearchParams(location.search);
 const NOSUBS = QS.has('nosubs');
+let HIDE_SUBS = false;                 // set while a frozen frame is taken (the subtitle is not part of the sheet)
 const W = 1920, H = 1080, PI = Math.PI;
 const deg = d => d * PI / 180;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -55,6 +64,19 @@ const lipG = ellipsoid(.0135, .0122, .031, 32, 16);
 const LIPU = new THREE.Mesh(lipG, makeMat({ colA: PAL.neutral, colB: PAL.energy, edge: .004 }));
 const LIPL = new THREE.Mesh(lipG, makeMat({ colA: PAL.neutral, colB: PAL.energy, edge: .004 }));
 SE.inner.add(LIPU, LIPL); LIPU.visible = LIPL.visible = false;
+// the player's face at the serpent's mouthpiece (today, B): head upright, the serpent lying flat; a bass rim is wide
+const FACE = makeFace(PAL, { rim: 1.8 * .95 });
+const FACEG = new THREE.Group(); FACEG.add(FACE.group); FACE.group.visible = true; FACEG.visible = false;
+SE.inner.add(FACEG);
+// the band room: one set round the serpent (B), one round today's tuba (D), each on its instrument's floor
+const ROOM = makeBandRoom(PAL);
+const ROOM_B = ROOM.set([
+  { kind: 'chair', x: 1.12, z: .62, ry: -2.5, sh: [.26, .24] },
+], SE.yGround);
+const ROOM_D = ROOM.set([
+  { kind: 'tubaStand', x: 2.05, z: 1.05, sh: [.24, .22] },
+], TB.yGround);
+scene.add(ROOM_B, ROOM_D);
 
 // ───────────────────────── notes, holes, keys, valves ─────────────────────────
 const NOTES = [];        // every instrument note: { t, d, m, rung, ins, ... }
@@ -112,8 +134,8 @@ const KR = (t, el, az, d, P, k, y = 0) => { const q = R(P, az, k); return K(t, e
 // a cut inside shot 2, on the sentence break: pulling out from the mouthpiece swept the serpent through the subtitles
 const CUT2 = 18.3, CAM2B = [KR(CUT2, 46, 2, 2.4, SEC, .3), KR(27.5, 42, 12, 2.3, SEC, .3)];
 const CAMS = [
-  [ // shot 1: the serpent draws itself on; slow orbit
-    KR(0, 42, 14, 2.6, SEC, .34), KR(13.5, 38, 2, 2.5, SEC, .32),
+  [ // shot 1: the woodcut; a slow 3 % push (the church floor is laid out from this camera at 6 s)
+    KR(0, 40, 0, 2.6, SEC, .33), KR(13.5, 40, 0, 2.52, SEC, .33),
   ],
   [ // shot 2: close on the mouthpiece; at CUT2 a cut to the whole serpent over its holes
     K(13.5, 22, -32, .46, RIMS.x + .05, 0, RIMS.z), K(17.4, 23, -28, .44, RIMS.x + .055, 0, RIMS.z), K(18.3, 23, -27, .44, RIMS.x + .056, 0, RIMS.z),
@@ -155,6 +177,7 @@ function camAt(t) {
   camera.lookAt(c.x, c.y, c.z);
   camera.near = Math.max(.005, c.d * .05); camera.far = c.d * 6 + 8;
   camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  STATE.cam = c;
   return c;
 }
 const V3 = new THREE.Vector3();
@@ -206,15 +229,16 @@ function sceneAt(t) {
       h.cover.scale.setScalar(1 + .5 * pulse);
     });
     SE.onUpdate(SE);
+    // the face: slides in, the lips seal round the rim and buzz (slowed), then it leaves
     const lipsVis = !end && t >= CUE.lipsIn[0] && t < CUE.lipsOut[1];
-    LIPU.visible = LIPL.visible = lipsVis;
+    FACEG.visible = lipsVis;
     if (lipsVis) {
-      const inK = eo(seg(t, ...CUE.lipsIn)), outK = ei(seg(t, ...CUE.lipsOut));
-      const gap = .0065 * buzzAmp(t) * Math.pow(Math.max(0, Math.sin(phaseBuzz(t))), .8);
-      const x = -SE.mpLen - .011 - .08 * (1 - inK) - .12 * outK;
-      LIPU.position.set(x, .0122 + gap / 2, 0); LIPL.position.set(x, -.0122 - gap / 2, 0);
-      const lf = lerp(-.02, .02, eo(seg(t, CUE.lipsIn[1], CUE.lipsIn[1] + .4)));
-      setDye(LIPU, lf, COL.energy); setDye(LIPL, lf, COL.energy);
+      const gap = .0052 * buzzAmp(t) * Math.pow(Math.max(0, Math.sin(phaseBuzz(t))), .8);
+      const slide = 130 * (1 - eo(seg(t, ...CUE.lipsIn))) + 160 * ei(seg(t, ...CUE.lipsOut));      // mm from contact
+      FACEG.position.set(-SE.mpLen + .0015 - slide * .001, 0, 0);
+      FACE.update(slide - 1.5, gap * 1000 / 2, 1 - ss(clamp(slide / 4)));
+      setDye(FACE.mesh, t < CUE.lipsIn[1] ? -9 : lerp(-2, 0, eo(seg(t, CUE.lipsIn[1], CUE.lipsIn[1] + .7))), COL.energy);
+      st.gap = gap;
     }
     const u = SE.mat.uniforms;
     if (!end && t >= CUE.buzz && t < 18.4) { const a = ringAmp(t); u.waveAmp.value = a * .7; u.waveN.value = BUZZN; u.wavePh.value = phaseBuzz(t); u.waveL.value = SE.L; u.waveS0.value = 0; }
@@ -284,6 +308,8 @@ function sceneAt(t) {
     TB.onUpdate(TB);
     if (!end) waves(TB, t); else TB.mat.uniforms.waveAmp.value = 0;
   }
+  ROOM_B.visible = t >= CAM_CUTS[0] && t < CAM_CUTS[1];
+  ROOM_D.visible = t >= CAM_CUTS[3];
   scene.updateMatrixWorld(true);
   Object.assign(STATE, st);
   return st;
@@ -355,29 +381,16 @@ function readout(id, t, t0, t1, x, y, key, val, sub, { align = 'left', valCol = 
 // subtitles
 let SUBS = [];
 function subs(t) {
-  if (NOSUBS) return;
+  if (NOSUBS || HIDE_SUBS) return;
   for (const s of SUBS) if (t >= s.t0 && t < s.t1) txt('sub.' + s.id, s.text, 112, H - 64, F.sub, PAL.ink, { ls: -.2, pass: true });
 }
 
 // ── the ruler: the air column as a length, 0 to 11 metres. One row per instrument; in shot 5 a staircase of rows, one per
 // note from B♭1 (rung 2, open) down through the bottom octave, and the pedal (rung 1) under them.
 const RP = { x0: 1196, ppm: 52, yR: 214, y0: 262, dy: 36, bh: 13 };
-const mx = m => RP.x0 + m * RP.ppm;
-const rowY = k => k < 12 ? RP.y0 + k * RP.dy : RP.y0 + 12 * RP.dy + 18;
-function ruler(t, st) {
-  if (t < CUE.ruler[0] || t > CUE.end + .1) return;
-  const a = 1 - ss(seg(t, CUE.end - .5, CUE.end)), dr = eio(seg(t, ...CUE.ruler));
-  txt('ru.h', 'AIR COLUMN · METRES', RP.x0, RP.yR - 56, F.small, PAL.grey, { alpha: a * ss(seg(t, CUE.ruler[0] + .4, CUE.ruler[0] + .8)), ls: 1.8 });
-  line([[RP.x0, RP.yR], [RP.x0 + 11 * RP.ppm * dr, RP.yR]], PAL.ink, 1.3, a);
-  for (let m = 0; m <= 11; m++) {
-    if (m / 11 > dr + 1e-6) break;
-    line([[mx(m), RP.yR], [mx(m), RP.yR - 7]], PAL.ink, 1.2, a * .9);
-    if (m < 11) line([[mx(m + .5), RP.yR], [mx(m + .5), RP.yR - 4]], PAL.grey, 1, a * .7);
-    txt('ru.n' + m, String(m), mx(m), RP.yR - 14, F.tiny, PAL.grey, { align: 'center', alpha: a });
-  }
-  if (t < CUE.bar) return;
-  // row 0: the instrument in play
-  const y = rowY(0), k = ss(seg(t, CUE.bar, CUE.bar + .5));
+const RULER = [14.5, 15.5], BARIN = 15.7;                   // the ruler draws in once the print has peeled off (B)
+// the instrument in play on row 0: its tube length, where the column ends, the loop a valve adds, the holes or keys (ticks)
+function rowState(t, st) {
   let L = SERP.L, col = SERP.L, add = 0, ticks = [], curTick = -1, ins = 'SE';
   if (t >= CAM_CUTS[1]) { ins = 'OP'; L = lerp(SERP.L, OPH.L, ss(seg(t, ...CUE.opLand))); col = st.opCol ?? L; }
   else col = st.seCol ?? L;
@@ -385,6 +398,25 @@ function ruler(t, st) {
   else if (t < CAM_CUTS[2]) { ticks = OPH.keys.map(keyS); curTick = noteAt(t, 'OP') ? opCur(t) - 1 : -1; }
   if (t >= CAM_CUTS[2]) { ins = 'TF'; L = lerp(OPH.L, TUBF.L, eio(seg(t, CAM_CUTS[2], CAM_CUTS[2] + .9))); col = L; add = st.tfAdd || 0; ticks = []; }
   if (t >= CAM_CUTS[3]) { ins = 'TB'; L = lerp(TUBF.L, TUBA.L, eio(seg(t, CUE.tbLand[0] + .3, CUE.tbLand[1] + .5))); col = L; add = 0; }
+  return { ins, L, col, add, ticks, curTick };
+}
+const mx = m => RP.x0 + m * RP.ppm;
+const rowY = k => k < 12 ? RP.y0 + k * RP.dy : RP.y0 + 12 * RP.dy + 18;
+function ruler(t, st) {
+  if (t < RULER[0] || t > CUE.end + .1) return;
+  const a = 1 - ss(seg(t, CUE.end - .5, CUE.end)), dr = t >= CAM_CUTS[3] ? 1 : eio(seg(t, ...RULER));
+  txt('ru.h', 'AIR COLUMN · METRES', RP.x0, RP.yR - 56, F.small, PAL.grey, { alpha: a * (t >= CAM_CUTS[3] ? 1 : ss(seg(t, RULER[0] + .4, RULER[0] + .8))), ls: 1.8 });
+  line([[RP.x0, RP.yR], [RP.x0 + 11 * RP.ppm * dr, RP.yR]], PAL.ink, 1.3, a);
+  for (let m = 0; m <= 11; m++) {
+    if (m / 11 > dr + 1e-6) break;
+    line([[mx(m), RP.yR], [mx(m), RP.yR - 7]], PAL.ink, 1.2, a * .9);
+    if (m < 11) line([[mx(m + .5), RP.yR], [mx(m + .5), RP.yR - 4]], PAL.grey, 1, a * .7);
+    txt('ru.n' + m, String(m), mx(m), RP.yR - 14, F.tiny, PAL.grey, { align: 'center', alpha: a });
+  }
+  if (t < BARIN) return;
+  // row 0: the instrument in play
+  const y = rowY(0), k = t >= CAM_CUTS[3] ? 1 : ss(seg(t, BARIN, BARIN + .5));
+  const { ins, L, col, add, ticks, curTick } = rowState(t, st);
   const wb = (mx(L) - RP.x0) * k;
   // the tube beyond an open hole: neutral (no air); the column: green; a mouthpiece tick: energy
   rect(RP.x0, y - RP.bh / 2, wb, RP.bh, PAL.neutral, a);
@@ -501,8 +533,7 @@ function endCaps(t) {
   });
 }
 
-function overlay(t, st) {
-  g.clearRect(0, 0, W, H); TX = [];
+function overlayCC(t, st) {
   fig(t, .3, 13.2, 'FIG. 1 · SERPENT, FRANCE, LATE 1500s');
   fig(t, 13.8, 27.2, 'FIG. 2 · LIPS, AIR AND SIX HOLES');
   fig(t, 27.8, 45.7, 'FIG. 3 · THE OPHICLEIDE, PARIS, 1821');
@@ -516,7 +547,7 @@ function overlay(t, st) {
     label('six', t, 9.6, 13.0, ptW(SE, SE.holes[2].s, .03), [760, 830], 'Six finger holes', 'control', PAL.ctrl);
   }
   // shot 2: lips, air, holes
-  if (t >= 13.8 && t < 18.4) label('lips', t, 14.0, 17.85, SE.world(-SE.mpLen - .011, .016, 0), [820, 780], 'Lips', 'energy: they buzz on the rim', PAL.energy);
+  if (t >= 13.8 && t < 18.4) label('lips', t, 14.0, 17.85, SE.world(-SE.mpLen - .003, -.013, 0), [820, 780], 'Lips', 'energy: they buzz on the rim', PAL.energy);
   if (t >= 14.4 && t < 18.4) label('air', t, 14.6, 17.85, ptW(SE, .06, .012), [1290, 650], 'Air column', 'transmission: it rings', PAL.trans);
   lipTag(t);
   if (t >= 23.5 && t < 27.5) label('fing', t, 23.7, 27.2, ptW(SE, SE.holes[3].s, .03), [700, 830], 'Finger holes', 'small, spaced for the hands', PAL.ctrl);
@@ -543,12 +574,286 @@ function overlay(t, st) {
   subs(t);
 }
 
+// ───────────────────────── period overlays ─────────────────────────
+// woodcut: the carved tablets are on the block (plates.js); here only the letterpress caption in the bottom margin
+function wrap2(str, font, maxW) {
+  g.save(); g.font = font; const W0 = g.measureText(str).width;
+  if (W0 <= maxW) { g.restore(); return [str]; }
+  const words = str.split(' '); let best = null;
+  for (let k = 1; k < words.length; k++) { const a = words.slice(0, k).join(' '), b = words.slice(k).join(' '), w = Math.max(g.measureText(a).width, g.measureText(b).width); if (!best || w < best.w) best = { w, l: [a, b] }; }
+  g.restore(); return best.l;
+}
+function subsWoodcut(t) {
+  if (NOSUBS || HIDE_SUBS) return;
+  const font = '40px "IM Fell English"';
+  for (const s of SUBS) if (t >= s.t0 && t < s.t1) {
+    const L = wrap2(s.text, font, 1760);
+    L.forEach((l, i) => txt('sub.' + s.id + (L.length > 1 ? '.' + i : ''), l, 960, 1000 + (i - (L.length - 1) / 2) * 46, font, PL.WOOD.ink, { align: 'center', pass: true }));
+  }
+}
+// engraving: roman capitals cut glyph by glyph, italics, script written left to right; registered once fully cut
+function etxt(id, str, x, y, t, t0, { size = 20, italic = false, align = 'left', track = .1, weight = 500, dur = null, script = false, pass = false } = {}) {
+  if (t < t0 || !str) return 0;
+  const d = dur ?? (script ? Math.max(.4, str.length * .045) : Math.max(.25, str.length * .03)), p = clamp((t - t0) / d);
+  let w;
+  if (script) {
+    writeScript(g, str, x, y, { size, p, align });
+    g.save(); g.font = `${size}px "Pinyon Script"`; w = g.measureText(str).width; g.restore();
+  } else {
+    engraveText(g, str, x, y, { size, italic, align, track, weight, p });
+    w = eMeasure(g, str, { size, italic, weight, track }).tw;
+  }
+  const x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  if (p >= 1) TX.push({ id, text: str, x0, y0: y - size * .75, x1: x0 + w, y1: y + size * .25, pass });
+  return w;
+}
+// subtitles on a deckled paper slip, bottom centre, in script, at most two lines
+const SLIP = 46;
+function subsEngraving(t) {
+  if (NOSUBS || HIDE_SUBS) return;
+  for (const s of SUBS) if (t >= s.t0 && t < s.t1) {
+    const font = `${SLIP}px "Pinyon Script"`, lines = wrap2(s.text, font, 1250);
+    g.save(); g.font = font; const w = Math.max(...lines.map(l => g.measureText(l).width)); g.restore();
+    const hh = lines.length * SLIP * 1.05 + 30, cy = 1000 - (lines.length - 1) * SLIP * .5, x0 = 960 - w / 2 - 50, y0 = cy - hh / 2 - 8;
+    g.save(); g.shadowColor = 'rgba(60,40,20,.28)'; g.shadowBlur = 10; g.shadowOffsetY = 3;
+    g.fillStyle = '#f3ecda'; g.beginPath(); let first = true;
+    for (let x = x0; x <= x0 + w + 100; x += 9) { const y = y0 + Math.sin(x * .37 + s.t0) * 1.6; first ? g.moveTo(x, y) : g.lineTo(x, y); first = false; }
+    for (let x = x0 + w + 100; x >= x0; x -= 9) g.lineTo(x, y0 + hh + Math.sin(x * .29 + 3 * s.t0) * 1.6);
+    g.closePath(); g.fill(); g.restore();
+    lines.forEach((l, i) => { writeScript(g, l, 960, cy + 12 + (i - (lines.length - 1) / 2) * SLIP * 1.05, { size: SLIP }); });
+    TX.push({ id: 'sub.' + s.id, text: s.text, x0: x0 + 50, y0: y0 + 10, x1: x0 + 50 + w, y1: y0 + hh - 10, pass: true });
+  }
+}
+const elead = (a, b, p = 1) => eLeader(g, a, b, { p, w: 1 });
+// the ruler, engraved on each sheet (it slides in with the sheet: ox): the column as a bar of fine lines, a valve's loop
+// cross-hatched, the holes or keys as ticks, lengths as engraved figures
+// (on the sheet the ruler sits lower than today's, clear of the plate's centred title block)
+const EDY = 118;
+function eRuler(t, st, ox) {
+  const x0 = RP.x0 + ox, yR = RP.yR + EDY, X = m => x0 + m * RP.ppm, bh = RP.bh;
+  etxt('er.h', 'AIR COLUMN · METRES', x0, yR - 50, t, -1, { size: 16, track: .22, dur: .01 });
+  g.save(); g.strokeStyle = EPAL.ink; g.fillStyle = EPAL.ink; g.lineCap = 'round';
+  g.lineWidth = 1.3; g.beginPath(); g.moveTo(X(0), yR); g.lineTo(X(11), yR); g.stroke();
+  for (let m = 0; m <= 11; m++) {
+    g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(m), yR); g.lineTo(X(m), yR - 8); g.stroke();
+    if (m < 11) { g.lineWidth = .8; g.beginPath(); g.moveTo(X(m + .5), yR); g.lineTo(X(m + .5), yR - 4); g.stroke(); }
+  }
+  g.restore();
+  for (let m = 0; m <= 11; m++) etxt('er.n' + m, String(m), X(m), yR - 14, t, -1, { size: 17, align: 'center', dur: .01, track: 0 });
+  const y = rowY(0) + EDY, { ins, L, col, add, ticks, curTick } = rowState(t, st), yt = y - bh / 2;
+  g.save(); g.strokeStyle = EPAL.ink; g.fillStyle = EPAL.ink;
+  // the column: fine lines along the bar
+  g.lineWidth = .8;
+  for (let yy = yt + 2.2; yy < yt + bh - 1; yy += 2.6) { g.beginPath(); g.moveTo(X(0), yy); g.lineTo(X(col), yy); g.stroke(); }
+  // the loop a valve adds: cross-hatched
+  if (add > .002) {
+    g.save(); g.beginPath(); g.rect(X(L), yt, add * RP.ppm, bh); g.clip(); g.lineWidth = .8;
+    for (let x = X(L) - bh; x < X(L + add) + bh; x += 4) { g.beginPath(); g.moveTo(x, yt); g.lineTo(x + bh, yt + bh); g.stroke(); g.beginPath(); g.moveTo(x + bh, yt); g.lineTo(x, yt + bh); g.stroke(); }
+    g.restore();
+  }
+  g.lineWidth = 1.1; g.strokeRect(X(0), yt, (L + add) * RP.ppm, bh);
+  g.fillRect(X(0), yt, 4, bh);
+  ticks.forEach((s, i) => {
+    const cur = i === curTick;
+    g.lineWidth = cur ? 2.4 : 1.1; g.beginPath(); g.moveTo(X(s), yt - (cur ? 12 : 8)); g.lineTo(X(s), yt - 1); g.stroke();
+    if (cur) { g.beginPath(); g.arc(X(s), yt - 16, 3, 0, 7); g.fill(); }
+  });
+  g.restore();
+  const o = noteAt(t, ins);
+  if (o) etxt('er.note', NOTE(o.m), x0 - 16, y + 7, t, -1, { size: 22, italic: true, align: 'right', dur: .01, pass: true });
+  etxt('er.len', (col + add).toFixed(2) + ' m', X(Math.max(L, col) + add) + 12, y + 6, t, -1, { size: 20, italic: true, dur: .01, pass: true });
+}
+// a label on the sheet: a leader from the part, capitals and an italic line
+function eLabel(id, t, t0, anchor, to, cap, ital, ox) {
+  if (t < t0) return;
+  const a = scrV(anchor), b = [to[0] + ox, to[1]];
+  elead([a[0] + ox, a[1]], b, ss(seg(t, t0, t0 + .4)));
+  const w = etxt(id + '.c', cap, b[0] + 14, b[1] + 7, t, t0 + .35, { size: 20, track: .18 });
+  etxt(id + '.i', ital, b[0] + 14, b[1] + 40, t, t0 + .6, { size: 23, italic: true });
+}
+// a cartouche: the plate cut back to clean paper inside a double rule, for words over a busy view
+function cartouche(x0, y0, x1, y1, p = 1) {
+  if (p <= 0) return;
+  g.save(); g.globalAlpha = p;
+  g.drawImage(PL.cleanSheet(), x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+  g.strokeStyle = EPAL.ink; g.lineWidth = 1.8; g.strokeRect(x0, y0, x1 - x0, y1 - y0);
+  g.lineWidth = .7; g.strokeRect(x0 + 6, y0 + 6, x1 - x0 - 12, y1 - y0 - 12);
+  g.restore();
+}
+// a chant note's place on the bass staff (0 = the bottom line, G2)
+const DIA = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
+const staffPos = m => (Math.floor(m / 12) - 1) * 7 + DIA[((m % 12) + 12) % 12] - (2 * 7 + 4);
+function overlayEngraving(t, st, S) {
+  const ox = STATE.sheetOff || 0, T0 = S.t0 + LAY + .1;
+  eRuler(t, st, ox);
+  const D = PL.DETAIL;
+  if (S.id === 'C1') {
+    etxt('c1.t', 'II · THE OPHICLEIDE', 960, 124, t, T0, { size: 32, align: 'center', track: .18 });
+    etxt('c1.s', 'Halary, Paris, 1821', 960, 172, t, T0 + .55, { size: 40, align: 'center', script: true });
+    etxt('c1.b', 'BREVET D’INVENTION', 960, 216, t, T0 + 1.3, { size: 16, align: 'center', track: .3 });
+    etxt('c1.f', 'Fig. 2 · a key lifted off a wide hole', D[0] + 22, D[1] + 40, t, 29.5, { size: 22, italic: true });
+    eLabel('c1.k', t, 33.0, (() => { const h = OP.holes[3]; return ptW(OP, h.s, .04); })(), [760, 820], 'KEYS', 'over wide holes', 0);
+  }
+  if (S.id === 'C2') {
+    etxt('c2.t', 'III · SYMPHONIE FANTASTIQUE', 960, 124, t, T0, { size: 32, align: 'center', track: .18 });
+    etxt('c2.s', 'Berlioz, Paris, 1830', 960, 172, t, T0 + .6, { size: 40, align: 'center', script: true });
+    const M = PL.MUSIC, nx = i => M.x0 + 134 + i * 56 + ox;
+    etxt('c2.m', 'Finale · Songe d’une nuit du sabbat', M.x1 + ox, PL.staffY(5) - 74, t, 39.6, { size: 22, italic: true, align: 'right' });
+    etxt('c2.o', 'Ophicléide', M.x0 - 14 + ox, PL.staffY(3) + 8, t, 40.0, { size: 22, italic: true, align: 'right' });
+    etxt('c2.d', 'DIES IRAE', nx(0) - 14, PL.staffY(5) - 34, t, 40.6, { size: 18, track: .28 });
+    CUE.chant.forEach((o, i) => { if (t >= o.t - .06) PL.wholeNote(g, nx(i), staffPos(o.m), ss(seg(t, o.t - .06, o.t + .08))); });
+    // the words underlaid, a syllable under each note, hyphens between the syllables of a word
+    const SYL = ['Di', 'es', 'i', 'rae,', 'di', 'es', 'il', 'la'], tl = CUE.chant[0].t - .1;
+    if (t >= tl) {
+      SYL.forEach((w, i) => etxt('c2.l' + i, w, nx(i), M.y + 62, t, tl, { size: 24, italic: true, align: 'center', track: 0 }));
+      const p = clamp((t - tl) / .4);
+      g.save(); g.strokeStyle = EPAL.ink; g.lineWidth = 1.2; g.globalAlpha = p;
+      for (const i of [0, 2, 4, 6]) { const xm = (nx(i) + nx(i + 1)) / 2 + 2; g.beginPath(); g.moveTo(xm - 5, M.y + 55); g.lineTo(xm + 5, M.y + 55); g.stroke(); }
+      g.restore();
+    }
+  }
+  if (S.id === 'C3') {
+    etxt('c3.t', 'IV · THE BASS TUBA IN F', 960, 124, t, T0, { size: 32, align: 'center', track: .18 });
+    etxt('c3.s', 'Wieprecht and Moritz, Berlin, 1835', 960, 172, t, T0 + .55, { size: 40, align: 'center', script: true });
+    etxt('c3.b', 'PATENT · 12 SEPTEMBER 1835', 960, 216, t, T0 + 2.2, { size: 16, align: 'center', track: .3 });
+    etxt('c3.f', 'Fig. 2 · a valve pressed: the air takes its loop', D[0] + 22, D[1] + 40, t, 48.4, { size: 22, italic: true });
+    const v = TF.valves[2], a = TF.at(v.s), R0 = scrV(TF.world(a.x, .05, a.z));
+    roundelFrame(g, R0[0] + ox, R0[1], 128, { p: ss(seg(t, CUE.valvesDye[0], CUE.valvesDye[0] + .8)), w: 2.2 });
+    eLabel('c3.v', t, 52.0, TF.world(a.x, .1, a.z), [760, 840], 'FIVE VALVES', 'each adds a loop of tube', 0);
+  }
+  subsEngraving(t);
+}
+// the woodcut proof peels off the block, upward from its lower edge, onto the present day
+function peel(t, snap) {
+  const k = eio(seg(t, PEEL[0], PEEL[1])), yF = H * (1 - k * 1.25), fh = Math.min(220, 60 + 400 * k);
+  g.save(); g.beginPath(); g.rect(0, 0, W, Math.max(0, yF - fh)); g.clip(); g.drawImage(snap, 0, 0); g.restore();
+  if (yF > -fh) {
+    const y0 = Math.max(0, yF - fh), y1 = Math.max(0, yF);
+    g.save(); g.shadowColor = 'rgba(20,14,8,.45)'; g.shadowBlur = 30; g.shadowOffsetY = 18;
+    const gr = g.createLinearGradient(0, y0, 0, y1 + 1); gr.addColorStop(0, '#d9cfb9'); gr.addColorStop(.7, '#efe8d8'); gr.addColorStop(1, '#b9ad94');
+    g.fillStyle = gr; g.fillRect(0, y0, W, y1 - y0 + 1); g.restore();
+  }
+}
+// the last engraved sheet is lifted off the bed and drawn away to the left, onto the present day
+function liftSheet(t, snap) {
+  const k = eio(seg(t, LIFT[0], LIFT[1])), x = -W * 1.04 * k;
+  g.save(); g.shadowColor = 'rgba(40,28,16,.35)'; g.shadowBlur = 24 + 30 * k; g.shadowOffsetX = 8; g.shadowOffsetY = 10 * k;
+  g.drawImage(snap, x, 0); g.restore();
+}
+function overlay(t, st, S, tb = [], { snapA = null, lift = null } = {}) {
+  g.clearRect(0, 0, W, H); TX = [];
+  if (S.mode === 0) overlayCC(t, st);
+  if (S.mode === 2) { tb.forEach(b => TX.push({ id: 'wc.' + b.text, ...b })); subsWoodcut(t); }
+  if (S.mode === 1) overlayEngraving(t, st, S);
+  if (snapA) peel(t, snapA);
+  if (lift) liftSheet(t, lift);
+}
+
+// ───────────────────────── scenes: a period style per era (TREATMENT.md §0) ─────────────────────────
+// mode: 0 colour-coded (today), 1 engraving, 2 woodcut
+const SECS = [
+  { id: 'A', t0: 0, t1: 13.5, mode: 2, plate: 'church' },
+  { id: 'B', t0: 13.5, t1: 27.5, mode: 0 },
+  { id: 'C1', t0: 27.5, t1: 37.9, mode: 1, plate: 'oph' },
+  { id: 'C2', t0: 37.9, t1: 46.0, mode: 1, plate: 'music' },
+  { id: 'C3', t0: 46.0, t1: 58.0, mode: 1, plate: 'berlin' },
+  { id: 'D', t0: 58.0, t1: 999, mode: 0 },
+];
+const secAt = t => SECS.find(x => t >= x.t0 && t < x.t1) || SECS[SECS.length - 1];
+const LD0 = SHARED.Ld.value.clone();
+const [CA, ca] = PL.canvas(), [CB, cb] = PL.canvas(), [CS, cs] = PL.canvas();
+const reset2d = x => { x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; };
+const INS = [SE, OP, TF, TB];
+const meshesOf = ins => ins.group.getObjectsByProperty('type', 'Mesh').filter(m => m.material.uniforms && m.material.uniforms.front);
+// per-section shading of the models: shadows off in the prints; the engraver's wash only where the film asks for it (the
+// ophicleide's column, which an open key shortens; the loop a pressed valve adds; the key or valve acting now)
+function periodState(S, t) {
+  if (S.mode) { ROOM_B.visible = ROOM_D.visible = false; }
+  for (const ins of INS) ins.ribMesh.visible = S.mode === 0 && ins.group.visible;
+  for (const ins of INS) for (const m of meshesOf(ins)) m.material.uniforms.pPlate.value = 1;
+  if (S.mode === 1) {
+    // washes only where the film needs them: the ophicleide's column and its keys (as they take their colour), the
+    // Berlin valves' loops
+    const keep = new Set([OP.mesh, ...OP.holes.flatMap(h => h.grp.getObjectsByProperty('type', 'Mesh')), ...TF.valves.map(v => v.loop)]);
+    for (const ins of INS) for (const m of meshesOf(ins)) {
+      const u = m.material.uniforms;
+      if (keep.has(m) || u.colB.value.equals(COL.accent)) continue;
+      u.front.value = -1e3; u.back.value = 0;
+    }
+  }
+}
+// the plates behind the models; returns the plate's carved words (for TEXTS)
+function drawBackdrop(S, t) {
+  for (const x of [ca, cb]) reset2d(x);
+  cb.clearRect(0, 0, W, H);
+  const u = t - S.t0;
+  if (S.plate === 'church') { const tb = PL.drawChurch(ca, cb, u); return t >= CUE.bar ? tb.concat(PL.serpentTablet(ca, t - CUE.bar)) : tb; }
+  if (S.plate === 'oph') return PL.drawPatentOph(ca, u);
+  if (S.plate === 'music') return PL.drawMusic(ca, u);
+  if (S.plate === 'berlin') return PL.drawPatentBerlin(ca, u);
+  return [];
+}
+// each engraved plate is a new sheet laid on the bed: it slides in from the right over a frozen frame of what came before
+const LAY = .55;
+function layNewSheet(S, t, under) {
+  if (!under) return 0;
+  const k = eio((t - S.t0) / LAY), x = W * (1 - k);
+  reset2d(cs); cs.clearRect(0, 0, W, H); cs.drawImage(CA, 0, 0);
+  reset2d(ca); ca.drawImage(under, 0, 0);
+  ca.save(); ca.shadowColor = 'rgba(40,28,16,.35)'; ca.shadowBlur = 24; ca.shadowOffsetX = -6; ca.drawImage(CS, x, 0); ca.restore();
+  return x;
+}
+// the model is printed inside the plate: within the engraving's hairline border, or the woodcut's block
+function plateClip(S, off = 0) {
+  if (S.mode === 1) { const [x0, y0, x1, y1] = PL.SHEET.border; return [x0 + 9 + off, y0 + 9, x1 - 9 + off, y1 - 9]; }
+  if (S.mode === 2) { const [x0, y0, x1, y1] = PL.WOOD.block; return [x0 + 12, y0 + 12, x1 - 12, y1 - 12]; }
+  return null;
+}
+function renderPeriod(S, t, under = null) {
+  const tb = drawBackdrop(S, t);
+  const off = S.mode === 1 ? layNewSheet(S, t, under) : 0;
+  STATE.sheetOff = off;
+  if (!S.mode) { SHARED.pMode.value = 0; SHARED.Ld.value.copy(LD0); post.render(); return []; }
+  // the engraver lights every plate from the picture's upper left, wherever the camera stands
+  if (S.mode === 1) SHARED.Ld.value.set(-.55, .62, .56).normalize().applyQuaternion(camera.quaternion);
+  else SHARED.Ld.value.copy(LD0);
+  const pxm = pxPerM(camera, new THREE.Vector3(STATE.cam.x, STATE.cam.y, STATE.cam.z));
+  setPeriod(S.mode, { sp: S.mode === 2 ? 7 : 4.2, pxm, rev: [9, 9, 9] });
+  post.render({
+    mode: S.mode, A: CA, B: CB, P: PL.paperCanvas(), Lw: SHARED.Ld.value, seed: 3 + SECS.indexOf(S), inkSeed: 5,
+    halo: 8, wOut: S.mode === 2 ? 1.7 : 2.0, reg: [3, 2], mOff: [off, 0], clip: plateClip(S, off),
+    plate: PL.WOOD.umber, ink: S.mode === 2 ? PL.WOOD.ink : EPAL.ink, paper: S.mode === 2 ? PL.WOOD.paper : EPAL.paper, wash: '#8fa9b8',
+  });
+  return tb;
+}
+// a frozen frame of another section (a proof that peels off; the frame a new sheet covers, or the sheet lifted off)
+const SNAP = {};
+function snapshot(key, tF) {
+  if (SNAP[key]) return SNAP[key];
+  const S = secAt(tF); sceneAt(tF); camAt(tF); periodState(S, tF); renderPeriod(S, tF);
+  const [c, cg] = PL.canvas(); cg.drawImage(renderer.domElement, 0, 0, W, H);
+  return SNAP[key] = c;
+}
+function snapshotFull(key, tF) {
+  if (SNAP[key]) return SNAP[key];
+  const S = secAt(tF), st = sceneAt(tF); camAt(tF); periodState(S, tF); const tb = renderPeriod(S, tF);
+  HIDE_SUBS = true; overlay(tF, st, S, tb); HIDE_SUBS = false;
+  const [c, cg] = PL.canvas(); cg.drawImage(renderer.domElement, 0, 0, W, H); cg.drawImage(g.canvas, 0, 0, W, H);
+  return SNAP[key] = c;
+}
+
 // ───────────────────────── render ─────────────────────────
+const PEEL = [13.5, 14.4], LIFT = [58.0, 58.55];
 function renderAt(t) {
+  const S = secAt(t);
+  const snapA = t >= PEEL[0] && t < PEEL[1] ? snapshot('peel', PEEL[0] - .001) : null;
+  const under = S.mode === 1 && t - S.t0 < LAY ? snapshotFull('lay.' + S.id, S.t0 - .001) : null;
+  const lift = t >= LIFT[0] && t < LIFT[1] ? snapshotFull('lift', LIFT[0] - .001) : null;
   const st = sceneAt(t);
   camAt(t);
-  post.render();
-  overlay(t, st);
+  periodState(S, t);
+  const tb = renderPeriod(S, t, under);
+  overlay(t, st, S, tb, { snapA, lift });
 }
 
 const durs = await fetch('voice/dur.json').then(r => r.json());
@@ -566,13 +871,17 @@ window.TEXTS = t => { renderAt(t); return TX; };
 {
   const ev = [];
   const at = (t, type, o = {}) => ev.push({ t: +t.toFixed(4), type, ...o });
-  // the serpent
-  at(CUE.draw[0], 'draw', { d: CUE.draw[1] - CUE.draw[0], long: 1 });
-  at(CUE.dyeE, 'dye', { sys: 'energy' }); at(CUE.dyeT[0], 'dye', { sys: 'trans' }); at(CUE.dyeC[0], 'dye', { sys: 'ctrl' });
-  at(CUE.ruler[0], 'draw', { d: CUE.ruler[1] - CUE.ruler[0] }); at(CUE.bar, 'tick');
+  // the woodcut: the block is carved (the church, then the serpent along its length), the title tablet cut; the colour
+  // plate prints; the measure is cut on its own tablet
+  at(0, 'carve', { d: 1.6 }); at(1.2, 'carve', { d: .5, soft: 1 });
+  at(CUE.draw[0] + .1, 'carve', { d: CUE.draw[1] - CUE.draw[0] - .2, soft: 1 });
+  at(CUE.dyeT[0], 'impress');
+  at(CUE.bar - .3, 'carve', { d: .55, soft: 1 });
   SE.holes.forEach((h, i) => at(CUE.sixHoles + i * .12, 'tick', { soft: 1 }));
+  // the proof peels off the block onto the present day
+  at(PEEL[0], 'peel', { d: PEEL[1] - PEEL[0] });
+  at(RULER[0], 'draw', { d: RULER[1] - RULER[0] }); at(BARIN, 'tick');
   // lips, holes
-  at(CAM_CUTS[0], 'cut');
   at(CUE.lipsIn[0], 'slidein'); at(CUE.lipsIn[1], 'press');
   at(CUE.buzz, 'buzz', { t1: 17.4, f: [[CUE.buzz, BUZZN * SERP.f1]] });
   at(CUE.ring, 'air', { d: 1.1, soft: 1 });
@@ -580,20 +889,25 @@ window.TEXTS = t => { renderAt(t); return TX; };
   at(CUT2, 'cut');
   CUE.scale.forEach((o, i) => { if (i > 0) at(o.t - .08, 'finger'); at(o.t, 'note', { inst: 'tuba', p: o.m, d: o.d, v: .62, g: 1.5, serpent: 1, i }); });
   at(CUE.closeAll[0], 'finger', { n: 6 });
+  // the engravings: each plate a new sheet laid on the bed; titles cut with the burin, names written
+  for (const S of SECS) if (S.mode === 1) at(S.t0, 'sheet', { d: LAY });
+  const bur = (t0, str, script = false) => at(t0, 'burin', { d: script ? Math.max(.4, str.length * .045) : Math.max(.25, str.length * .03), script: script ? 1 : 0 });
+  const T0 = S => S.t0 + LAY + .1, sec = id => SECS.find(x => x.id === id);
+  bur(T0(sec('C1')), 'II · THE OPHICLEIDE'); bur(T0(sec('C1')) + .55, 'Halary, Paris, 1821', true);
+  bur(T0(sec('C2')), 'III · SYMPHONIE FANTASTIQUE'); bur(T0(sec('C2')) + .6, 'Berlioz, Paris, 1830', true);
+  bur(T0(sec('C3')), 'IV · THE BASS TUBA IN F'); bur(T0(sec('C3')) + .55, 'Wieprecht and Moritz, Berlin, 1835', true);
+  CUE.chant.forEach(o => at(o.t - .06, 'burin', { d: .14 }));            // each chant note cut on the staff as it sounds
+  at(CUE.valvesDye[0], 'burin', { d: .8 });                              // the roundel round the valves
+  at(LIFT[0], 'sheet', { d: LIFT[1] - LIFT[0], lift: 1 });
   // the ophicleide
-  at(CAM_CUTS[1], 'cut');
   at(CUE.opLand[0], 'descend'); at(CUE.opLand[1], 'land', { big: 1 });
-  OP.holes.forEach((h, i) => at(CUE.keysDye[0] + i * (CUE.keysDye[1] - CUE.keysDye[0]) / 9, 'tick', { soft: 1 }));
   for (const o of NOTES) if (o.ins === 'OP') {
     if (o.k > 0) at(o.t - .1, 'key', { up: 0 });
     at(o.t, 'note', { inst: 'tuba', p: o.m, d: o.d, v: o.chant ? .7 : .62, g: o.chant ? 1.1 : 1.5, oph: 1 });
     if (o.k > 0) at(o.t + o.d, 'key', { up: 1 });
   }
-  at(CUE.berlioz, 'tick');
   // the bass tuba in F
-  at(CAM_CUTS[2], 'cut');
   at(CUE.tfLand[0], 'descend'); at(CUE.tfLand[1], 'land', { big: 1 });
-  TF.valves.forEach((v, i) => at(CUE.valvesDye[0] + i * .16, 'tick', { soft: 1 }));
   at(CUE.open.t, 'note', { inst: 'tuba', p: CUE.open.m, d: CUE.open.d, v: .72, g: 1.15 });
   at(CUE.silence[0], 'silence', { t1: CUE.silence[1] });
   for (const p of CUE.press) {
@@ -601,7 +915,6 @@ window.TEXTS = t => { renderAt(t); return TX; };
     at(p.t, 'note', { inst: 'tuba', p: p.m, d: p.d, v: .72, g: 1.25 });
   }
   // today's tuba
-  at(CAM_CUTS[3], 'cut');
   at(CUE.tbLand[0], 'descend'); at(CUE.tbLand[1], 'land', { big: 1, heavy: 1 });
   at(CUE.bore, 'tick', { soft: 1 });
   at(CUE.pedalSil[0], 'silence', { t1: CUE.pedalSil[1] });
@@ -623,5 +936,28 @@ window.TEXTS = t => { renderAt(t); return TX; };
   window.EV = ev;
 }
 await document.fonts.load('600 30px Inter'); await document.fonts.load('500 19px "Plex Mono"');
+for (const f of ['30px "IM Fell English SC"', '40px "IM Fell English"', '500 32px "Bodoni Moda"', 'italic 500 22px "Bodoni Moda"', '40px "Pinyon Script"', '40px "Noto Music"']) await document.fonts.load(f);
 await document.fonts.ready;
+// Plate I: the church floor laid out from the woodcut's camera: the wall stands just beyond the serpent's far end, and the
+// joints between the flagstones are a 0.5 m grid on the serpent's floor
+{
+  sceneAt(6); camAt(6);
+  const y = SE.yGround, P = (x, z) => scr(x, y, z), top = scrBox(SE).y0;
+  let z0 = -3, z1 = 0;                                     // the floor line whose screen height is 34 px above the serpent
+  for (let i = 0; i < 40; i++) { const zm = (z0 + z1) / 2; if (P(0, zm)[1] < top - 34) z0 = zm; else z1 = zm; }
+  const zb = z0, base = Math.round(P(0, zb)[1]);
+  const box = [40, base, 1880, 918];
+  const clip = (a, b) => {                                  // Liang–Barsky against the floor's rectangle
+    let t0 = 0, t1 = 1; const dx = b[0] - a[0], dy = b[1] - a[1];
+    for (const [p, q] of [[-dx, a[0] - box[0]], [dx, box[2] - a[0]], [-dy, a[1] - box[1]], [dy, box[3] - a[1]]]) {
+      if (p === 0) { if (q < 0) return null; continue; }
+      const r = q / p; if (p < 0) { if (r > t1) return null; if (r > t0) t0 = r; } else { if (r < t0) return null; if (r < t1) t1 = r; }
+    }
+    return [[a[0] + t0 * dx, a[1] + t0 * dy], [a[0] + t1 * dx, a[1] + t1 * dy]];
+  };
+  const J = [];
+  for (let z = Math.ceil(zb / .5) * .5; z < 1.5; z += .5) { const c = clip(P(-6, z), P(6, z)); if (c) J.push(c); }
+  for (let x = -6; x <= 6; x += .5) { const c = clip(P(x, zb), P(x, 1.5)); if (c) J.push(c); }
+  PL.FLOOR.base = base; PL.FLOOR.joints = J;
+}
 window.READY = true;

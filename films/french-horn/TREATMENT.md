@@ -4,6 +4,33 @@ Style: Color-Coded Mechanism (`styles/precise-mechanism`). 1920×1080, 24 fps, a
 
 Colour roles for a horn: **energy** (yellow) = the lips and the funnel mouthpiece; **transmission** (green) = the air column and the tube that holds it; **control** (violet) = whatever steers the notes: the player's hand in the bell, the rotary valves and their loops, the thumb valve; **accent** (red) = the one part acting now (the closing hand, the turning rotor).
 
+## 0. Scenes (revision of 13 December 2026)
+
+The user asked for scenes around the film: history drawn in a period library style per era, with the instruments redrawn in that style; how it works in a present-day place, in the colour-coded look. The voice, the script and the timings stay; the models stay exact, only their drawing changes. Styles: Copperplate Engraving (`styles/engraving`) and Color-Coded Mechanism (`styles/precise-mechanism`), each by its `STYLE.md`. Every history beat here falls between 1720 and 1897, the engraver's centuries.
+
+**Three ways, and the choice.** A: one engraved frame for all history, how it works plain (no present-day place). B: engraved plates per beat, how it works in a present-day place. C: the present day as frame, history as prints held in it. **Chosen: B.** The present-day place is **a practice room in a music school**: a chair, a stand, an upright piano, a window; the player's face (from *The Brass Family*) at the mouthpiece; the hand already in the film.
+
+| Part | Time | Era | Style | Plate / place | Camera | What |
+|---|---|---|---|---|---|---|
+| A | 0–11.2 | 1720s | Engraving | Plate I: a hunt in a French forest: a rider in profile, the horn over the shoulder, its bell pointing back; trees, a ride through the forest | the plate engraves itself; pan along the sheet | The horn's hoop over the rider; "over four metres of tube" engraved; the bell pointing back |
+| B | 11.2–28.8 | today | Color-coded | The practice room | the print peels off; close on the lips → pull out | Lips, the octave spiral, the rungs, a hunting call |
+| C1 | 28.8–44.8 | c. 1750 | Engraving | Plate II: Dresden: the hand horn with the player's hand in the bell; the octave spiral engraved beside it as a figure | a new sheet laid down; push to the bell | The hand closes; on the spiral a dot slides into the gap; "veiled" in script |
+| C2 | 44.8–48.0 | 1780s | Engraving | Plate III: a music page: Mozart, four horn concertos | new sheet; locked | Four titles |
+| C3 | 48.0–53.8 | 1814 | Engraving | Plate IV: a patent drawing: Stölzel's valves | new sheet; push to the valves | The valve horn lands as a patent figure |
+| D | 53.8–64.8 | today | Color-coded | The practice room | the sheet lifts off; as before | A rotor turns; the ladder turns down |
+| E | 64.8–69.8 | 1897 | Engraving | Plate V: a maker's catalogue page, Erfurt: the double horn | a new sheet laid down; locked | Two horns in one |
+| F | 69.8–90 | today | Color-coded | The practice room | the sheet lifts off; as before | The thumb valve, the margins, the three horns, title block |
+
+**How the models are redrawn.** As in *The Trombone*: the same geometry in every look. Woodcut: black wood with white cuts along each tube, wide where the light falls, a white knife halo, the one colour plate (brass ochre) printed only in the instrument's cuts. Engraving: swelling hatch lines along each tube, a crossing family in the shadow, bare paper on the highlight, outlines in several runs; washes only where the film needs them. Lines are measured on the sheet, so they scale with the loupe; they follow the tubes, so nothing boils.
+
+**Type in each part.** Woodcut: subtitles as letterpress captions in the bottom margin (IM Fell English); plate titles carved (IM Fell English SC); no labels on the image. Engraving: roman capitals cut glyph by glyph (Bodoni Moda), italics for names, script notes (Pinyon Script); readouts engraved as figures; subtitles in script on a deckled paper slip, bottom centre. Present day: as before (Inter, IBM Plex Mono, FIG lines).
+
+**Transitions.** Within a style: woodcut hard cuts with two frames of misregistration; engraving "a new sheet laid on the bed". Between styles: a print peels off to reveal the present day; a fresh sheet is laid down over it to go back.
+
+**Sound in each part.** Woodcut: low pizzicato strings and frame drum over a drone; knife and chip foley while plates carve. Engraving: harpsichord and string quartet; burin hiss while lines are cut, paper on each new sheet. Present day: the series ensemble. The instrument's own notes, scales and calls stay as before.
+
+The shot list below is the original; where it differs from the table above, the table wins.
+
 ## 1. Three structures, and the choice
 
 **A. A long tube, played high.** The horn's whole history follows from one fact: it is a very long tube played near the top of its ladder, where the notes crowd together. The hunters' horn played calls up there; the hand in the bell bent notes into the gaps between them; rotary valves turned the whole ladder; the double horn added a shorter tube, so the high notes sit further apart and are easier to hit.
