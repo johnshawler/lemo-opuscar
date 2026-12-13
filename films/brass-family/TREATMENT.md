@@ -65,9 +65,9 @@ Bar = 2.4 s (100 bpm, 4/4). Every transition happens inside the object: a wind-u
 | 7 | 40.8–48.0 | close on valve 2 | slow push-in to the contact | Wedge cut through the casing. A beat of silence, then the piston (accent) drops with a "thock". Accent dye runs into the extra loop. "+3.5 in · −1 SEMITONE". | The valve opening is the turn's single key event. |
 | 8 | 48.0–55.2 | overhead | locked | The seven lengths step through on the beat, the pressed loops lighting up; six violet rungs fill the gap; the trumpet steps down F4 → B3. | Parameter sweep: the gap filled, computed. |
 | 9 | 55.2–64.8 | side, low | tracking along the slide | The trumpet lifts apart and the trombone lands. Its slide (accent) runs out through positions 1→7 with readouts; the trombone plays F3 → B2. | The same seven steps another way: the comparison, kept inside the story. |
-| 10 | 64.8–76.8 | wide on a theatre stage, then three-quarter | cut to the whole proscenium (curtains open, drapes tied back), push in to the row | On the stage boards, the horn winds up from a straight tube and lands; then the tuba. Each sounds its note with a length label. | Scale grows; the same wind-up move, faster, ties them to shot 1. |
+| 10 | 64.8–76.8 | three-quarter | slow orbit and pull-out | The horn winds up from a straight tube and lands; then the tuba. Each sounds its note with a length label. | Scale grows; the same wind-up move, faster, ties them to shot 1. |
 | 11 | 76.8–81.6 | rising to overhead | crane up | Signature: all four unwind together into four parallel straight tubes at true scale, with dimension lines. | The answer seen whole: the family is one tube at four lengths. |
-| 12 | 81.6–91.2 | overhead → three-quarter | slow pull-out | Silence. The tubes wind back up together; the four instruments, still cut open, sound one B♭ chord with standing waves in their bores. The camera comes down to the row between the drapes; the title block draws in over the apron and holds ≥ 4 s. | An echo of the opening, reversed; the chord is the first sound after the silence. |
+| 12 | 81.6–91.2 | overhead → three-quarter | slow pull-out | Silence. The tubes wind back up together; the four instruments, still cut open, sound one B♭ chord with standing waves in their bores. The title block draws in and holds ≥ 4 s. | An echo of the opening, reversed; the chord is the first sound after the silence. |
 
 ## 6. Beat sheet
 
@@ -83,7 +83,7 @@ Bar = 2.4 s (100 bpm, 4/4). Every transition happens inside the object: a wind-u
 - **40.8–48.0** Valve press in slow motion. VO: *Valves fill the gaps. Press one, and the air takes a detour through an extra loop: six percent more tube, one semitone lower.*
 - **48.0–55.2** Seven lengths. VO: *Three valves give seven lengths, a semitone apart.*
 - **55.2–64.8** Trombone slide. VO: *A trombone takes the same seven steps with a slide.*
-- **64.8–76.8** Cut to the stage at 65.4, on "family"; horn, tuba. VO: *And the rest of the family? Longer tubes. Double the length, and you get the trombone, one octave lower. Twelve feet, coiled, for the horn. Eighteen for the tuba.*
+- **64.8–76.8** Horn, tuba. VO: *And the rest of the family? Longer tubes. Double the length, and you get the trombone, one octave lower. Twelve feet, coiled, for the horn. Eighteen for the tuba.*
 - **76.8–81.6** All unwind. VO: *Four instruments, one idea: a buzz, a tube, and a way to make it longer.*
 - **81.6–82.8** Silence.
 - **82.8–91.2** Chord, title block. End.

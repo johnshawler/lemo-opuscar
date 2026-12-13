@@ -8,7 +8,6 @@ import { SHARED } from './mat.js';
 import { PAL, TR, TB, trumpet, trombone, horn, tuba } from './instruments.js';
 import { FULL, VO, CUE, COMBOS, SLOW, BEAT } from './timeline.js';
 import { makeFace } from './face.js';
-import { makeStage } from './stage.js';
 
 THREE.ColorManagement.enabled = false;
 const QS = new URLSearchParams(location.search);
@@ -39,9 +38,6 @@ const post = makePost(renderer, scene, camera, W, H, PAL, 2);
 // ───────────────────────── instruments ─────────────────────────
 const T = trumpet(), B = trombone(), Hn = horn(), U = tuba();
 const FACE = makeFace(PAL); T.inner.add(FACE.group);
-// the stage for the family scene; its boards sit at the trombone's shadow height, and the horn and tuba are raised so
-// that every instrument's shadow falls on the boards
-const FLOOR = -.108, STAGE = makeStage(FLOOR - .004); scene.add(STAGE.group);
 const ALL = [T, B, Hn, U];
 B.windOrder = Hn.windOrder = U.windOrder = 'end';   // the family rolls up from the bell end, one bend after another
 B.stagger = Hn.stagger = U.stagger = .75;
@@ -108,16 +104,15 @@ const CAMS = [
   [ // shot 8: pull out, locked high view, seven lengths; shot 9: trumpet to the row, trombone lands, follow its slide
     K(46.8, 38, -16, .76, V2.x + .085, 0, V2.z + .05), K(48.6, 58, -6, 1.55, .19, 0, -.02), K(55.2, 59, -6, 1.55, .19, 0, -.02),
     K(56.6, 34, -10, 2.5, -.85, 0, .02), K(58.4, 24, 6, 1.8, -.37, 0, .02), K(59.4, 20, 10, 1.7, -.25, 0, .02),
-    K(63.2, 18, 12, 1.8, .22, 0, .02), K(65.4, 18.5, 12, 1.84, .22, 0, .02),   // hold on position 7 to the cut
+    K(63.2, 18, 12, 1.8, .22, 0, .02), K(64.8, 24, 8, 2.2, -.20, 0, .02),
   ],
-  [ // cut to the stage, curtains open; push in to the row as it grows; crane up over the unwinding; the chord; down to the row between the drapes
-    K(65.4, 12, 0, 14.5, -.1, 2.2, .3), K(66.8, 12.5, 0, 14.1, -.1, 2.15, .3), K(68.4, 19, -2, 7.6, -.6, .45, .1),
-    K(70.6, 20, -3, 7.3, -.4, .4, .1), K(73.4, 21, -3, 7.7, -.1, .4, .1), K(76.4, 22, -2, 8.1, .05, .4, .1),
-    K(77.4, 26, -2, 8.7, .1, .3, .1), K(79.8, 40, -1, 9.8, .1, 0, .05), K(84.6, 41, -1, 9.8, .1, 0, .05),
-    K(87.6, 9, -1, 12.6, -.05, .8, .3), K(94.0, 8, 0, 12.0, -.05, .7, .3),   // the row sits above the title block
+  [ // the family row grows; crane up over the unwinding; the chord; wind back up
+    K(64.8, 24, 8, 2.2, -.20, 0, .02), K(67.6, 28, -2, 3.1, -1.10, 0, .02), K(70.4, 30, -4, 3.4, -.95, 0, .02),
+    K(73.4, 31, -6, 4.6, -.55, 0, .06), K(76.4, 32, -6, 6.2, -.05, 0, .08), K(77.4, 40, -4, 6.8, .02, 0, .04),
+    K(79.8, 62, -2, 9.1, .26, 0, .02), K(84.6, 64, -2, 9.0, .26, 0, .02), K(87.6, 36, -6, 6.9, -.02, 0, .30), K(94.0, 35, -7, 6.8, -.02, 0, .30),
   ],
 ];
-const CAM_CUTS = [7.2, 21.6, 40.2, 46.8, CUE.family];
+const CAM_CUTS = [7.2, 21.6, 40.2, 46.8, 64.8];
 const CAMKEYS = ['el', 'az', 'd', 'x', 'y', 'z'];
 function hermite(keys, t) {
   const n = keys.length; let i = 0; while (i < n - 2 && t > keys[i + 1].t) i++;
@@ -274,14 +269,13 @@ function sceneAt(t) {
     for (const m of [B.stayIn, ...B.bellParts]) setDye(m, t < CUE.tbDye[1] - .2 ? -1 : 9, COL.trans);
     if (SECTION) B.setCut(t < CUE.tbDye[0] ? 1e3 : lerp(.03, 0, ss(seg(t, CUE.tbDye[0], CUE.tbDye[0] + .8))));
   }
-  STAGE.group.visible = t >= CUE.family;
   // ── horn and tuba: land, dye, (later) unwind
   for (const [ins, land, dyeR, key] of [[Hn, CUE.hnLand, CUE.hnDye, 'horn'], [U, CUE.tuLand, CUE.tuDye, 'tuba']]) {
     const vis = t >= land[0]; ins.group.visible = vis; if (!vis) continue;
     const landY = .8 * (1 - ei(seg(t, land[0], land[1])));
     let w = 1, cs = [0, 0];
     if (t >= CUE.extrasOff[0]) { w = 1 - ss(seg(t, CUE.unwindAll[0], CUE.unwindAll[1])) + ss(seg(t, CUE.rewindAll[0], CUE.rewindAll[1])); ins.update(0); cs = straightCentre(ins); }
-    pose(ins, w, ROW[key], cs, landY + FLOOR - ins.yGround);
+    pose(ins, w, ROW[key], cs, landY);
     setDye(ins.mpMesh, t < dyeR[0] ? -1 : .2 * eo(seg(t, dyeR[0], dyeR[0] + .4)), COL.energy);
     setDye(ins.mesh, t < dyeR[0] + .15 ? -1 : (ins.L + .1) * seg(t, dyeR[0] + .15, dyeR[1]), COL.trans);
     for (const m of ins.extraMeshes) setDye(m, t < dyeR[1] - .3 ? -1 : 9, COL.ctrl);
@@ -484,8 +478,8 @@ function overlay(t, st) {
   fig(t, 7.6, 21.6, 'FIG. 2 · THE SOURCE: LIPS ON A CUP');
   fig(t, 21.8, 40.2, 'FIG. 3 · THE RESONATOR: ONE TUBE OF AIR');
   fig(t, 40.4, 55.2, 'FIG. 4 · THE CONTROL: THREE VALVES');
-  fig(t, 55.6, CUE.family, 'FIG. 5 · TROMBONE: ONE SLIDE');
-  fig(t, CUE.family + .2, 86.0, 'FIG. 6 · THE BRASS FAMILY, TRUE LENGTHS');
+  fig(t, 55.6, 64.8, 'FIG. 5 · TROMBONE: ONE SLIDE');
+  fig(t, 65.0, 88.0, 'FIG. 6 · THE BRASS FAMILY, TRUE LENGTHS');
   // shot 1: the straight tube's length
   if (t >= CUE.dim && t < 7.9) {
     T.group.updateMatrixWorld(true);
@@ -545,10 +539,10 @@ function overlay(t, st) {
     const d = B.params.d, c = B.at(TB.sl + d + Math.PI * TB.Rc / 2);
     label('lab.slide', t, 57.4, 64.2, B.world(c.x, .01, c.z), [1240, 250], 'Slide', 'control: seven positions, a semitone apart', PAL.ctrl);
   }
-  if (t >= CUE.slide && t < CUE.family) {   // gone at the cut to the stage
+  if (t >= CUE.slide && t < 67.0) {
     // position marks along the slide, appearing as the crook reaches them
     B.group.updateMatrixWorld(true);
-    const a = 1;                                     // held to the cut
+    const a = 1 - ss(seg(t, 64.6, 65.2));
     for (let n = 1; n <= 7; n++) {
       const tn = CUE.slide + (n - 1) * BEAT; if (t < tn) continue;
       const d = TB.pos(n), c = B.at(TB.sl + d + Math.PI * TB.Rc / 2);
@@ -556,7 +550,7 @@ function overlay(t, st) {
       txt('pos.' + n, String(n), p[0], p[1], F.mono, n === Math.min(7, Math.floor((t - CUE.slide) / BEAT) + 1) ? PAL.ink : PAL.grey, { align: 'center', alpha: a, pass: true });
     }
     if (t >= CUE.slide + 6 * BEAT) {
-      const ra = 1;
+      const ra = 1 - ss(seg(t, 66.2, 66.6));                 // the readout outlasts the position marks
       txt('slide7', 'POSITION 7', 1240, 720, F.mono, PAL.ink, { ls: 1.5, alpha: ra });
       txt('slide7b', `+${ftIn(TB.pos(7) * 2)} of tube`, 1240, 752, F.line, PAL.mid, { alpha: ra });
     }
@@ -570,8 +564,8 @@ function overlay(t, st) {
     label(id, t, t0, t1, a, p, name, len, PAL.trans, { secondary: false });
   };
   famLab(T, 'f.t', 68.4, 77.4, 'Trumpet', ftIn(TR.L), p => [p[0] - 10, p[1] + 150]);
-  famLab(B, 'f.b', 69.2, 77.4, 'Trombone', ftIn(TB.L) + ' · one octave lower', p => [p[0] - 80, p[1] + 150]);   // left, clear of the horn's label
-  famLab(Hn, 'f.h', 72.4, 77.4, 'Horn in F', ftIn(Hn.L) + ', coiled', p => [p[0] + 15, p[1] + 150]);
+  famLab(B, 'f.b', 69.2, 77.4, 'Trombone', ftIn(TB.L) + ' · one octave lower', p => [p[0] - 10, p[1] + 150]);
+  famLab(Hn, 'f.h', 72.4, 77.4, 'Horn in F', ftIn(Hn.L) + ', coiled', p => [p[0] - 10, p[1] + 150]);
   famLab(U, 'f.u', 75.3, 77.5, 'B♭ tuba', ftIn(U.L), p => [p[0] - 10, p[1] + 150]);   // a beat's tenth longer: "18 ft 1 in" needs 2 s
   // the unwound family: dimension lines at true scale
   if (t >= CUE.dims && t < 86.4) {
@@ -641,6 +635,7 @@ window.TEXTS = t => { renderAt(t); return TX; };
   at(CUE.tbLand[0], 'descend'); at(CUE.tbLand[1], 'land');
   cut(CUE.tbDye[0], { d: .8 }); at(CUE.tbDye[0], 'dye', { sys: 'all' });
   for (let n = 1; n <= 7; n++) { const tn = CUE.slide + (n - 1) * BEAT; if (n > 1) at(tn - .36, 'slidemove', { d: .36 }); at(tn, 'note', { inst: 'trombone', p: 53 - (n - 1), d: n === 7 ? 1.4 : .55 }); }
+  at(CUE.slideBack[0], 'slidemove', { d: .6, back: 1 });
   at(CUE.octave[0], 'note', { inst: 'trumpet', p: 58, d: 1.1 }); at(CUE.octave[1], 'note', { inst: 'trombone', p: 46, d: 1.5 });
   at(CUE.hnLand[0], 'descend'); at(CUE.hnLand[1], 'land'); cut(CUE.hnDye[0], { d: .8 }); at(CUE.hnNote, 'note', { inst: 'horn', p: 53, d: 1.6 });
   at(CUE.tuLand[0], 'descend'); at(CUE.tuLand[1], 'land', { big: 1 }); cut(CUE.tuDye[0], { d: .8 }); at(CUE.tuNote, 'note', { inst: 'tuba', p: 34, d: 1.8 });

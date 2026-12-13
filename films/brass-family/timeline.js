@@ -40,8 +40,8 @@ export const CUE = {
   tbLand: [55.8, 56.4],
   tbDye: [56.4, 57.6],
   slide: 59.4,                   // positions 1…7, one per beat
-  slideBack: [65.4, 65.4],       // the slide is home again at the cut to the stage (no move on screen)
-  family: 65.4,                  // cut to the stage, on "family"
+  slideBack: [64.2, 64.8],
+  family: 64.8,
   octave: [69.0, 70.2],          // trumpet B♭3, then trombone B♭2
   hnLand: [71.4, 72.0], hnDye: [72.0, 73.2], hnNote: 73.2,
   tuLand: [75.0, 75.6], tuDye: [75.6, 76.4], tuNote: 76.2,
