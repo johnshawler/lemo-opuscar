@@ -575,7 +575,7 @@ const GP = { x0: 1040, x1: 1740, yTop: 178, px: 26, mTop: 59, mBot: 51, pps: 165
 const gpy = m => GP.yTop + (GP.mTop - m) * GP.px;
 const midiOf = f => 69 + 12 * Math.log2(f / 440);
 function glissPanel(t) {
-  if (t < 69.2 || t > 79.1) return;
+  if (t < 69.2 || t >= 78.75) return;                             // jazz age: the deco plate draws its own panel
   const a = ss(seg(t, 69.2, 69.8)) * (1 - ss(seg(t, 78.6, 79.1)));
   txt('gp.h', 'PITCH · ONE LINE PER SEMITONE', GP.x0, GP.yTop - 36, F.small, PAL.grey, { alpha: a, ls: 1.8 });
   for (let m = GP.mBot; m <= GP.mTop; m++) {
@@ -824,7 +824,7 @@ function overlayEngraving(t, st, S) {
   if (S.id === 'C1') {
     cartouche(560, 78, 1360, 206, ss(seg(t, 43.05, 43.3)));
     etxt('c1.t', 'IV · CHURCHES AND TOWN BANDS', 960, 128, t, 43.15, { size: 32, align: 'center', track: .18 });
-    etxt('c1.s', 'three hundred years, 1500s to 1800', 960, 180, t, 44.1, { size: 40, align: 'center', script: true });
+    etxt('c1.s', 'three hundred years, 1500s to 1800', 960, 180, t, 43.5, { size: 40, align: 'center', script: true, dur: 1.0 });
     if (t >= 43.1) datedScale(t);
   }
   if (S.id === 'C2') {
@@ -856,7 +856,7 @@ function overlayEngraving(t, st, S) {
     // the loop's length, clear of the loop: above the bell
     const NX = 1290;
     if (t >= 60.1) { const w = etxt('c3.n', '0.90', NX, 300, t, 60.1, { size: 104, weight: 600, track: 0, dur: .35, pass: t < 60.6 }); etxt('c3.u', 'm', NX + w + 12, 300, t, 60.4, { size: 64, italic: true, dur: .1 }); etxt('c3.us', 'more tube, in the loop', NX + 4, 346, t, 60.6, { size: 26, italic: true }); }
-    if (t >= 61.3) etxt('c3.f', 'B♭ → F · A FOURTH LOWER', NX + 4, 392, t, 61.3, { size: 20, track: .16 });
+    if (t >= 61.0) etxt('c3.f', 'B♭ → F · A FOURTH LOWER', NX + 4, 392, t, 61.0, { size: 20, track: .16, dur: .45 });
   }
   if (S.id === 'C4') {
     cartouche(112, 80, 600, 204, ss(seg(t, 64.95, 65.2)));
@@ -874,7 +874,7 @@ function overlayEngraving(t, st, S) {
       etxt('c4.us', 'across the bell', X + 4, 840, t, 65.2, { size: 26, italic: true });
       const bore = (boreAt(m) * 1000).toFixed(1);
       etxt('c4.b', `BORE ${bore} mm`, X + 4, 884, t, 65.3, { size: 20, track: .16, dur: .01, pass: bore !== '13.9' });
-      etxt('c4.r', 'sackbut, 1500s: bell 10.0 cm · bore 10.0 mm', X + 4, 918, t, 65.6, { size: 21, italic: true });
+      etxt('c4.r', '1500s sackbut: bell 10 cm, bore 10 mm', X + 4, 918, t, 65.2, { size: 21, italic: true, dur: .01 });
     }
   }
   subsEngraving(t);
@@ -1127,7 +1127,7 @@ window.TEXTS = t => { renderAt(t); return TX; };
   // the engravings: each plate a new sheet laid on the bed; titles cut with the burin, notes written
   for (const t0 of [42.5, 48.0, 55.0, 64.4]) at(t0, 'sheet', { d: LAY });
   const bur = (t0, str, script = false) => at(t0, 'burin', { d: script ? Math.max(.4, str.length * .045) : Math.max(.25, str.length * .03), script: script ? 1 : 0 });
-  bur(43.15, 'IV · CHURCHES AND TOWN BANDS'); bur(44.1, 'three hundred years, 1500s to 1800', true);
+  bur(43.15, 'IV · CHURCHES AND TOWN BANDS'); at(43.5, 'burin', { d: 1.0, script: 1 });
   bur(48.6, 'V · SYMPHONY No. 5 · FINALE'); bur(49.3, 'Beethoven, Vienna, 1808', true);
   bur(55.6, 'VI · THE F ATTACHMENT'); bur(56.1, 'C. F. Sattler, Leipzig, 1839', true); at(56.2, 'burin', { d: .8 });
   bur(60.1, '0.90'); bur(65.0, 'VII · BELL AND BORE'); bur(65.5, 'for bigger halls', true);
