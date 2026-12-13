@@ -513,11 +513,11 @@ function strip(t, E = false) {
   // Tut: the three rungs' notes
   if (!E && t >= CUE.rungs[0] && t < CUE.lad2[0]) LAD_TUT.slice(0, 3).forEach((r, i) => {
     if (t < CUE.rungs[i]) return;
-    txt('kb.tn' + i, NOTE(Math.round(r.m)), mX(r.m), RY - 20, F.tiny, PAL.ink, { align: 'center', alpha: a * ss(seg(t, CUE.rungs[i], CUE.rungs[i] + .3)) * (1 - ss(seg(t, 21.9, 22.3))) });
+    txt('kb.tn' + i, NOTE(Math.round(r.m)), mX(r.m), RY - 20, F.tiny, PAL.ink, { align: 'center', alpha: a * ss(seg(t, CUE.rungs[i], CUE.rungs[i] + .1)) * (1 - ss(seg(t, 21.9, 22.3))) });
   });
   // the clarino bracket: rungs 8–16 of the natural trumpet
-  if (!E && t >= CUE.high[0].t && t < 38.6) {
-    const k = ss(seg(t, CUE.high[0].t, CUE.high[0].t + .5));
+  if (!E && t >= CUE.high[0].t - .6 && t < 38.6) {                // up before the scale, read by the time it closes
+    const k = ss(seg(t, CUE.high[0].t - .6, CUE.high[0].t - .3));
     const xa = mX(74) - 8, xb = mX(86) + 8, ya = KB.y - 64;
     line([[xa, ya + 8], [xa, ya], [xb, ya], [xb, ya + 8]], PAL.ink, 1.4, a * k);
     txt('kb.clar', 'CLARINO · RUNGS 8 TO 16', xa, ya - 10, F.small, PAL.ink, { alpha: a * k, ls: 1.4 });
@@ -527,7 +527,7 @@ function strip(t, E = false) {
   if (t >= CUE.strip[1] - .3) T('kb.h', E ? L.head.replace('LADDER · ', 'THE LADDER · ') : L.head, KB.x0, hy, F.small, PAL.grey, { alpha: a * ss(seg(t, CUE.strip[1] - .3, CUE.strip[1] + .1)), ls: 1.6, size: 17, track: .14 });
   for (const r of res) {
     const lab = r.done ? `${r.got} OF ${r.n} NOTES` : 'TEST SCALE · D MAJOR';
-    if (!E || r.alpha > .5) T('kb.r.' + r.id + (r.done ? 'd' : ''), lab, KB_X1, hy, F.mono, r.done ? PAL.ink : PAL.mid, { align: 'right', alpha: a * r.alpha, ls: 1.4, size: r.done ? 22 : 17, track: .14 });
+    if (!E || (r.alpha > .5 && !r.done)) T('kb.r.' + r.id + (r.done ? 'd' : ''), lab, KB_X1, hy, F.mono, r.done ? PAL.ink : PAL.mid, { align: 'right', alpha: a * r.alpha, ls: 1.4, size: r.done ? 22 : 17, track: .14 });
   }
   // the test scale: degree numbers under its keys
   for (const r of res) r.notes.forEach((o, i) => {
@@ -733,16 +733,16 @@ function overlayEngraving(t, st, S) {
   }
   if (S.id === 'E1') {
     etxt('e1.t', 'III · THE CLARINO', 960, 124, t, 38.9, { size: 32, align: 'center', track: .18 });
-    etxt('e1.s', 'trumpet music of the Baroque', 960, 176, t, 39.4, { size: 40, align: 'center', script: true });
+    etxt('e1.s', 'music of the Baroque', 960, 176, t, 39.05, { size: 40, align: 'center', script: true, dur: .6 });
     // the high test scale on the staff: each note engraved as it sounds
     const M = PL.MUSIC, steps = [6, 7, 8, 9, 10, 11, 12, 13];
     CUE.high.forEach((o, i) => { if (t >= o.t) PL.quarter(g, M.x0 + 230 + i * 82, steps[i], 1); });
-    etxt('e1.c', 'the top of the ladder, rungs 8 to 16: a scale', M.x0, M.y + 66, t, 38.9, { size: 22, italic: true });
+    etxt('e1.c', 'rungs 8 to 16: a scale', M.x0, M.y + 66, t, 39.2, { size: 22, italic: true, dur: .35 });
     // the names, cut at "Bach and Handel"
-    etxt('e1.b', 'J. S. BACH', M.x0 + 120, 800, t, CUE.names, { size: 26, track: .16 });
-    etxt('e1.bd', '1685–1750 · Leipzig', M.x0 + 120, 836, t, CUE.names + .3, { size: 22, italic: true });
-    etxt('e1.h', 'G. F. HANDEL', M.x0 + 520, 800, t, CUE.names + .45, { size: 26, track: .16 });
-    etxt('e1.hd', '1685–1759 · London', M.x0 + 520, 836, t, CUE.names + .75, { size: 22, italic: true });
+    etxt('e1.b', 'J. S. BACH', M.x0 + 120, 800, t, 39.5, { size: 26, track: .16, dur: .2 });
+    etxt('e1.bd', '1685–1750 · Leipzig', M.x0 + 120, 836, t, 39.55, { size: 22, italic: true, dur: .2 });
+    etxt('e1.h', 'G. F. HANDEL', M.x0 + 520, 800, t, 39.55, { size: 26, track: .16, dur: .2 });
+    etxt('e1.hd', '1685–1759 · London', M.x0 + 520, 836, t, 39.6, { size: 22, italic: true, dur: .2 });
   }
   if (S.id === 'E2') {
     etxt('e2.t', 'IV · THE KEYED TRUMPET', 960, 124, t, 42.9, { size: 32, align: 'center', track: .18 });
@@ -754,34 +754,33 @@ function overlayEngraving(t, st, S) {
       const rr = t >= 48.2 ? 96 : 0, LG = [760, 690], dx = LG[0] - K1[0], dy = LG[1] - K1[1], d = Math.hypot(dx, dy);
       if (rr) roundelFrame(g, K1[0], K1[1], rr, { p: ss(seg(t, 48.2, 48.9)), w: 2.0 });
       elead([K1[0] + dx / d * (rr ? rr + 2 : 6), K1[1] + dy / d * (rr ? rr + 2 : 6)], [LG[0] + 40, LG[1] - 32], ss(seg(t, 45.6, 46.0)));
-      etxt('e2.k', 'THE KEY', LG[0], LG[1], t, 45.9, { size: 22, track: .18 });
+      etxt('e2.k', 'THE KEY', LG[0], LG[1], t, 45.6, { size: 22, track: .18, dur: .15 });
       const open = st.open1 > .5;
-      etxt(open ? 'e2.ko' : 'e2.kc', open ? 'open: the air leaves by the hole' : 'covers a hole in the tube', LG[0], LG[1] + 34, t, open ? CUE.keyOpen + .2 : 46.2, { size: 24, italic: true });
+      etxt(open ? 'e2.ko' : 'e2.kc', open ? 'open: the air leaves by the hole' : 'covers a hole', LG[0], LG[1] + 34, t, open ? CUE.keyOpen + .2 : 45.7, { size: 24, italic: true, dur: open ? null : .2 });
     }
     puffE(t);
     if (t >= CUE.shorter && t < CUE.keyClose + .2) {
       const X = 130, w = etxt('e2.n', '11.7', X, 770, t, CUE.shorter, { size: 96, weight: 600, track: 0, dur: .3 });
       etxt('e2.u', 'cm', X + w + 12, 770, t, CUE.shorter + .3, { size: 58, italic: true, dur: .1 });
-      etxt('e2.us', 'of air column out of play', X + 4, 812, t, CUE.shorter + .4, { size: 26, italic: true });
+      etxt('e2.us', 'of air column out of play', X + 4, 812, t, CUE.shorter + .15, { size: 26, italic: true, dur: .4 });
     }
     { const n0 = TX.length, dx = -56, dy = -44;              // the strip sits inside the plate's border
       g.save(); g.translate(dx, dy); strip(t, true); g.restore();
       for (let i = n0; i < TX.length; i++) TX[i] = { ...TX[i], x0: TX[i].x0 + dx, x1: TX[i].x1 + dx, y0: TX[i].y0 + dy, y1: TX[i].y1 + dy }; }
   }
   if (S.id === 'E3') {
-    etxt('e3.t', 'V · THE VALVE', 960, 124, t, 58.0, { size: 32, align: 'center', track: .18 });
-    etxt('e3.s', 'patented by Stölzel and Blühmel, Prussia, 1818', 960, 176, t, 58.6, { size: 40, align: 'center', script: true });
+    etxt('e3.t', 'V · THE VALVE', 960, 124, t, 57.9, { size: 32, align: 'center', track: .18, dur: .3 });
+    etxt('e3.s', 'Stölzel and Blühmel, 1818', 960, 176, t, 58.15, { size: 40, align: 'center', script: true, dur: .5 });
     // the patent figure: each valve numbered, the legend beside
     const BT = TP.valveParts.map(p => scrV(TP.world(p.btnTop.x, p.btnTop.y, p.btnTop.z)));
     const bx = BT.reduce((s, b) => s + b[0], 0) / BT.length;
     TP.valveParts.forEach((p, i) => {
-      const t0 = 59.3 + i * .25; if (t < t0) return;
       const rank = BT.filter(b => b[0] < BT[i][0]).length;           // the numbers fanned out above the valves, in screen order
+      const t0 = 58.9 + rank * .2; if (t < t0) return;
       const B0 = BT[i], E0 = [bx - 110 + rank * 110, 300];
       elead(B0, E0, ss(seg(t, t0, t0 + .35)));
       etxt('e3.n' + i, String(p.v.id), E0[0], E0[1] - 10, t, t0 + .3, { size: 30, italic: true, align: 'center', dur: .1 });
     });
-    if (t >= 60.3) { etxt('e3.l', 'VALVES 1 · 2 · 3', 1240, 830, t, 60.3, { size: 22, track: .18 }); etxt('e3.l2', 'each opens a loop of extra tube', 1240, 866, t, 60.7, { size: 24, italic: true }); }
   }
 }
 // the print peels off its bed, upward from the lower edge, onto the present day
@@ -979,13 +978,12 @@ window.TEXTS = t => { renderAt(t); return TX; };
   }
   // plates III–V: each a new sheet laid on the bed, its words cut with the burin
   for (const S of SEC) if (S.mode === 1 && S.t0 > 0) at(S.t0, 'sheet', { d: LAY });
-  bur(38.9, 'III · THE CLARINO'); bur(39.4, 'trumpet music of the Baroque', true);
-  bur(CUE.names, 'J. S. BACH'); bur(CUE.names + .45, 'G. F. HANDEL');
+  bur(38.9, 'III · THE CLARINO'); at(39.05, 'burin', { d: .6, script: 1 }); at(39.2, 'burin', { d: .35 });
+  at(39.5, 'burin', { d: .3 }); at(39.55, 'burin', { d: .3 });
   bur(42.9, 'IV · THE KEYED TRUMPET'); bur(43.4, 'Haydn’s concerto, for Anton Weidinger, Vienna, 1796', true);
-  bur(45.9, 'THE KEY'); bur(CUE.shorter, '11.7');
-  bur(58.0, 'V · THE VALVE'); bur(58.6, 'patented by Stölzel and Blühmel, Prussia, 1818', true);
-  for (let i = 0; i < 3; i++) at(59.3 + i * .25, 'burin', { d: .35 });
-  bur(60.3, 'VALVES 1 · 2 · 3');
+  at(45.6, 'burin', { d: .3 }); bur(CUE.shorter, '11.7');
+  at(57.9, 'burin', { d: .3 }); at(58.15, 'burin', { d: .5, script: 1 });
+  for (let i = 0; i < 3; i++) at(58.9 + i * .2, 'burin', { d: .35 });
   // the keys
   CUE.keysIn.forEach(tt => { at(tt - .45, 'descend', { soft: 1 }); at(tt, 'land', { soft: 1 }); });
   at(CUE.keyOpen, 'key', { k: 1 }); at(CUE.puff[0], 'puff'); at(CUE.keyClose, 'key', { k: 1, close: 1 });
