@@ -3,7 +3,10 @@ Series ensemble (STYLE.md §7): marimba, vibraphone, harp, glockenspiel, cello a
 The opening figure is the hunting call the horn plays later (A A D A F♯ A D: rungs of the D horn's ladder), first on the harp
 in D; the hand horn's section is in F, gentle and classical; under the rotors a low pedal that steps down a semitone with
 each turn; the double horn's section warms through B♭ and F; at the end the call returns in F, now on the horn itself.
-The ensemble thins under every horn phrase. The horns themselves sound only as the film's subject (see foley.py)."""
+The ensemble thins under every horn phrase. The horns themselves sound only as the film's subject (see foley.py).
+The engraved plates (0–11.2, 28.8–53.8, 65.25–69.8) are the 1700s–1800s: there the same parts are played on harpsichord
+and a string quartet (bowed cellos for the held bass, the quartet's chords for the pads); the present day keeps the series
+ensemble."""
 
 BEAT, BAR, E = 0.8, 1.6, 0.8 / 3
 def bt(bar, beat=1.0): return (bar - 1) * BAR + (beat - 1) * BEAT     # bar 1 beat 1 = 0.0 s
@@ -17,9 +20,28 @@ CH = {
 CALL = [(9, 2), (9, 1), (14, 2), (9, 1), (6, 2), (9, 1), (2, 3)]       # semitones over the tonic's octave, eighths
 
 
+ENG = [(0, 11.2), (28.8, 53.8), (65.25, 69.8)]                         # the engraved plates (film.js SEC)
+def eng(t): return any(a <= t < b for a, b in ENG)
+
+
 def score():
     N = []
-    def n(t, inst, p, d, v, pan=0.0): N.append(dict(t=round(t, 4), inst=inst, pitch=p, dur=d, vel=v, pan=pan, gain=1.0))
+    def put(t, inst, p, d, v, pan=0.0, **kw): N.append(dict(t=round(t, 4), inst=inst, pitch=p, dur=d, vel=v, pan=pan, gain=1.0, **kw))
+
+    def n(t, inst, p, d, v, pan=0.0):
+        """the series ensemble today; on the engraved plates its parts go to the period band"""
+        if not eng(t): return put(t, inst, p, d, v, pan)
+        if inst in ('harp', 'marimba'): return put(t, 'harpsichord', p, max(d, .35), v * 1.15, pan)
+        if inst == 'glockenspiel': return put(t, 'harpsichord', p - 12, .5, v * 1.3, pan)
+        if inst == 'contrabass_pizz': return put(t, 'cellos', p if p >= 36 else p + 12, d, v * .42, pan, attack=.12, release=.6)
+        if inst == 'vibraphone': return                                  # the pads: the quartet plays them (quartet())
+        put(t, inst, p, d, v, pan)
+
+    def quartet(t, ch, d, v=.12):
+        """string quartet, sustained: cello on the root, viola and two violins on the triad"""
+        tri, r = CH[ch]
+        for inst, p, pan in [('cellos', r + 12 if r < 40 else r, .15), ('violas', tri[0], .05), ('violin', tri[2], -.1), ('violin', tri[1] + 12, -.25)]:
+            put(t, inst, p, d, v, pan, attack=.18, release=.7)
 
     def bass(bar, ch, beats=(1, 2), v=.40, walk=None):
         r = CH[ch][1]
@@ -117,7 +139,14 @@ def score():
     for k, p in enumerate([53, 60, 65, 69, 72, 77]): n(88.0 + k * .06, 'harp', p, 2.0, .24, -.2 + k * .08)
     for p in (69, 72, 77): n(88.0, 'vibraphone', p, 2.0, .15, .2)
     n(88.8, 'glockenspiel', 89, 1.1, .12, .45)
+    # ── the quartet under the plates: chords on the bar lines (the pads' places), thinner under the horn's phrases
+    for bar, ch, d, v in [(1, 'D', 3.2, .10), (3, 'D', 3.2, .10), (5, 'G', 1.6, .10), (6, 'A7', 1.6, .10), (7, 'D', 1.8, .11)]: quartet(bt(bar), ch, d, v)
+    for bar, ch, d, v in [(19, 'F', 1.6, .11), (20, 'F', 1.6, .10), (21, 'C7', 1.6, .10), (22, 'F', .8, .09),
+                          (25, 'C7', 1.6, .09), (26, 'F', 1.6, .09), (27, 'F', 1.6, .09), (28, 'C7', 1.6, .09)]: quartet(bt(bar), ch, d, v)
+    for t, ch in [(bt(29), 'F'), (bt(29, 2), 'Bb'), (bt(30), 'C7'), (bt(30, 2), 'C')]: quartet(t, ch, .8, .10)       # Mozart
+    for bar, ch, d, v in [(31, 'F', 1.6, .11), (32, 'F', 1.6, .10), (33, 'F', 1.6, .09)]: quartet(bt(bar), ch, d, v)
+    for bar, ch in [(42, 'Bb'), (43, 'F'), (44, 'Gm')]: quartet(bt(bar), ch, 1.6, .10)                           # the catalogue
     return N
 
 
-SCORE_INSTRUMENTS = ['marimba', 'vibraphone', 'harp', 'glockenspiel', 'cellos_pizz', 'contrabass_pizz']
+SCORE_INSTRUMENTS = ['marimba', 'vibraphone', 'harp', 'glockenspiel', 'cellos_pizz', 'contrabass_pizz', 'harpsichord', 'cellos', 'violas', 'violin']

@@ -130,6 +130,44 @@ def bend_note(inst, p, d, v, b0, b1, semi):
     return y
 
 
+# ── the period plates (as in the trombone film): a print peeled off the day, a new sheet laid on the bed, the burin
+def _fit(x, m):
+    x = np.asarray(x); return x[:m] if len(x) >= m else np.pad(x, (0, m - len(x)))
+
+
+def peel(d, v=1.0):
+    """a proof lifted off the block: paper unsticking (a rising crackle), then the sheet's own air"""
+    tt = t_(d); n = len(tt); u = np.clip(tt / d, 0, 1)
+    body = _fit(bp(noise(d), 900, 6000), n) * np.sin(np.pi * u) ** 1.2 * (.4 + .6 * u)
+    out = body * .5
+    for _ in range(int(70 * d)):
+        q = rng.random() ** .7; s = int(q * (n - 600)); c = micro(2000 + 4000 * rng.random(), d=.008, v=.1 + .35 * q); out[s:s + len(c)] += c
+    out += _fit(air(d, .35, 300, 1600, 1.5), n)
+    return norm(out) * v
+
+
+def sheet(d, v=1.0):
+    """a fresh sheet slid onto the bed: a soft paper swish, then it settles"""
+    tt = t_(d + .25); u = np.clip(tt / d, 0, 1)
+    sw = _fit(hp(lp(noise(d + .25), 6500), 350), len(tt)) * (np.sin(np.pi * u) ** 1.4) * (tt < d)
+    s = int(d * SR); x = sw.copy()
+    t2 = t_(.12); m2 = len(t2)
+    tap = np.sin(2 * np.pi * 210 * t2) * _fit(env_exp(.12, .02), m2) * .5 + _fit(bp(noise(.12), 300, 2500), m2) * _fit(env_exp(.12, .015), m2) * .6
+    x[s:s + len(tap)] += tap[:len(x) - s]
+    return norm(x) * v
+
+
+def burin(d, v=1.0, script=False):
+    """a burin ploughing copper: a fine high hiss with a metal grain; script turns and lifts more often"""
+    tt = t_(d); n = len(tt)
+    gr = lp(rng.standard_normal(n), 140 if not script else 60) * 14
+    lifts = .55 + .45 * np.sign(np.sin(2 * np.pi * (2.2 if not script else 3.6) * tt + rng.random() * 6))
+    x = _fit(bp(noise(d), 3200, 9500), n) * (1 + .6 * gr) * lifts
+    ring = np.sin(2 * np.pi * (7300 + 300 * np.sin(2 * np.pi * .7 * tt)) * tt) * .08
+    e = np.clip(tt / .03, 0, 1) * np.clip((d - tt) / .05, 0, 1)
+    return norm((x + ring) * e) * v
+
+
 def foley(ev, dur):
     """returns (foley, horn notes, lip buzz), stereo at SR"""
     F = np.zeros((int(dur * SR), 2), np.float32)
@@ -153,6 +191,9 @@ def foley(ev, dur):
         elif ty == 'rotor': add(F, rotor_click(.30 if e.get('up') else .40, e.get('up', False)), t, 1.0, -.1)
         elif ty == 'thumb': add(F, rotor_click(.36 if e.get('up') else .5, e.get('up', False), heavy=True), t, 1.0, -.15)
         elif ty == 'cut': add(F, air(.35, .08, 1200, 5000), t - .1, 1.0, 0)
+        elif ty == 'peel': add(F, peel(e['d'], .30), t, 1.0, .1)
+        elif ty == 'sheet': add(F, sheet(e['d'], .24), t, 1.0, .35)
+        elif ty == 'burin': add(F, burin(e['d'], .07 if e.get('long') else (.10 if e.get('script') else .13), bool(e.get('script'))), t, 1.0, .05)
         elif ty == 'buzz': add(Z, lip_buzz(t, e['t1'], e['f'], (e['t1'] - .4, e['t1'])), t, 1.0, -.3)
         elif ty == 'bend':
             add(B, bend_note(e['inst'], e['p'], e['d'], .74, e['b0'], e['b1'], e['semi']), t, .9, 0)

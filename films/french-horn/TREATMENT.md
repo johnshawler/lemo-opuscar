@@ -17,8 +17,8 @@ The user asked for scenes around the film: history drawn in a period library sty
 | C1 | 28.8–44.8 | c. 1750 | Engraving | Plate II: Dresden: the hand horn with the player's hand in the bell; the octave spiral engraved beside it as a figure | a new sheet laid down; push to the bell | The hand closes; on the spiral a dot slides into the gap; "veiled" in script |
 | C2 | 44.8–48.0 | 1780s | Engraving | Plate III: a music page: Mozart, four horn concertos | new sheet; locked | Four titles |
 | C3 | 48.0–53.8 | 1814 | Engraving | Plate IV: a patent drawing: Stölzel's valves | new sheet; push to the valves | The valve horn lands as a patent figure |
-| D | 53.8–64.8 | today | Color-coded | The practice room | the sheet lifts off; as before | A rotor turns; the ladder turns down |
-| E | 64.8–69.8 | 1897 | Engraving | Plate V: a maker's catalogue page, Erfurt: the double horn | a new sheet laid down; locked | Two horns in one |
+| D | 53.8–65.25 | today | Color-coded | The practice room | the sheet lifts off; as before | A rotor turns; the ladder turns down |
+| E | 65.25–69.8 | 1897 | Engraving | Plate V: a maker's catalogue page, Erfurt: the double horn | a new sheet laid down; locked | Two horns in one |
 | F | 69.8–90 | today | Color-coded | The practice room | the sheet lifts off; as before | The thumb valve, the margins, the three horns, title block |
 
 **How the models are redrawn.** As in *The Trombone*: the same geometry in every look. Woodcut: black wood with white cuts along each tube, wide where the light falls, a white knife halo, the one colour plate (brass ochre) printed only in the instrument's cuts. Engraving: swelling hatch lines along each tube, a crossing family in the shadow, bare paper on the highlight, outlines in several runs; washes only where the film needs them. Lines are measured on the sheet, so they scale with the loupe; they follow the tubes, so nothing boils.

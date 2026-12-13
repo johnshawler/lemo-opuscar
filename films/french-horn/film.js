@@ -857,7 +857,12 @@ function peel(t, snap, [p0, p1]) {
 }
 function overlay(t, st, S, { snapA = null, pl = null } = {}) {
   g.clearRect(0, 0, W, H); TX = [];
-  if (S.mode === 0) overlayCC(t, st); else overlayEngraving(t, st, S);
+  if (S.mode === 0) overlayCC(t, st);
+  else {          // the plate's words ride on their sheet while it is laid (the model moves with it: mOff)
+    const off = STATE.sheetOff || 0;
+    g.save(); if (off > 0) { g.beginPath(); g.rect(off, 0, W - off, H); g.clip(); g.translate(off, 0); }
+    overlayEngraving(t, st, S); g.restore();
+  }
   if (snapA) peel(t, snapA, pl);
 }
 
@@ -914,7 +919,6 @@ window.TEXTS = t => { renderAt(t); return TX; };
   at(SPE.t0, 'burin', { d: SPE.d, long: 1 }); bur(SPE.t0 + SPE.d, 'Fig. 2 · the ladder of a horn in F');
   bur(34.1, 'THE HAND'); bur(34.35, 'it shapes the bell’s throat'); bur(CUE.bend[0] - .1, 'HAND CLOSED'); bur(CUE.bend[0] + .15, 'F4 bends to E4');
   bur(39.3, 'the notes between came out veiled', true);
-  at(CUE.natLand[0], 'descend'); at(CUE.natLand[1], 'land', { big: 1 });
   at(CUE.handIn[0], 'handin', { d: CUE.handIn[1] - CUE.handIn[0] });
   at(CUE.bendNote[0] - .8, 'silence', { t1: CUE.bendNote[0] });
   at(CUE.bendNote[0], 'bend', { inst: 'horn', p: 65, d: CUE.bendNote[1] - CUE.bendNote[0], b0: CUE.bend[0] - CUE.bendNote[0], b1: CUE.bend[1] - CUE.bendNote[0], semi: -1, open: CUE.bendNote[1] - CUE.bendNote[0] - .1 });
@@ -923,7 +927,6 @@ window.TEXTS = t => { renderAt(t); return TX; };
   bur(48.6, 'IV · VALVES ON THE HORN'); bur(49.1, 'Heinrich Stölzel, 1814', true); bur(49.8, 'a, b, c · rotary', false, .5);
   ROTL.forEach((r, i) => at(50.55 + i * .25, 'burin', { d: .25 })); bur(50.0, 'Fig. 1.', false, .2);
   at(PEELS[1][0], 'peel', { d: PEELS[1][1] - PEELS[1][0] });
-  at(CUE.dhLand[0], 'descend'); at(CUE.dhLand[1], 'land', { big: 1 });
   at(CUE.openNote[0], 'note', { inst: 'horn', p: 65, d: CUE.openNote[1] - CUE.openNote[0], v: .7 });
   at(CUE.silence[0], 'silence', { t1: CUE.silence[1] });
   for (const r of CUE.rotors) {
